@@ -485,6 +485,21 @@ fn faintest_side_missed_is_the_low_end_of_the_sides_lost() {
 }
 
 #[test]
+fn strongest_side_held_is_the_high_end_of_the_sides_kept() {
+    // No book held: no strongest kept side, rather than 0.0.
+    let books = [kept_at_start_book(), kept_at_start_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[2.0], 2).unwrap();
+    assert_eq!(across.spacings[0].held_books, 0);
+    assert_eq!(across.spacings[0].strongest_side_held, None);
+    // One book held: both ends of the kept range are its side.
+    let books = [steady_book(), kept_at_start_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[2.0], 2).unwrap();
+    let s = &across.spacings[0];
+    assert_eq!(s.held_books, 1);
+    assert_eq!(s.strongest_side_held, Some(s.faintest_side_held));
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());

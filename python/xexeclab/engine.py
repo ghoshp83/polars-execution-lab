@@ -699,6 +699,10 @@ def book_grid_phase_across(
                     (abs(b["full"]["avg_queue_imbalance"]) for b in runs if missed(b, i) > 0),
                     default=None,
                 ),
+                "strongest_side_held": max(
+                    (abs(b["full"]["avg_queue_imbalance"]) for b in runs if held(b, i)),
+                    default=None,
+                ),
             }
         )
     return {

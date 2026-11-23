@@ -535,6 +535,35 @@ def test_faintest_side_missed_bounds_every_missing_book_from_below():
             assert s["faintest_side_missed"] <= s["most_missed_side"]
 
 
+def test_strongest_side_held_is_the_high_end_of_the_sides_kept():
+    # No book held: no strongest kept side, rather than 0.0.
+    books = [_kept_at_start_book(), _kept_at_start_book()]
+    s = book_grid_phase_across(books, "BTC-USD", [2.0], 2)["spacings"][0]
+    assert s["held_books"] == 0
+    assert s["strongest_side_held"] is None
+    # One book held: both ends of the kept range are its side.
+    books = [_steady_book(), _kept_at_start_book()]
+    s = book_grid_phase_across(books, "BTC-USD", [2.0], 2)["spacings"][0]
+    assert s["held_books"] == 1
+    assert s["strongest_side_held"] == s["faintest_side_held"]
+
+
+def test_strongest_side_held_bounds_every_held_book_from_above():
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    for i, s in enumerate(across["spacings"]):
+        kept = [
+            abs(b["full"]["avg_queue_imbalance"])
+            for b in across["books"]
+            if b["spacings"][i]["sign_kept_phases"] == b["spacings"][i]["phases_run"]
+        ]
+        if not kept:
+            assert s["strongest_side_held"] is None
+        else:
+            assert s["strongest_side_held"] == max(kept)
+            assert s["strongest_side_held"] >= s["faintest_side_held"]
+
+
 @pytest.mark.parametrize(
     "books, grid, phases",
     [

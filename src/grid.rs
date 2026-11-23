@@ -405,6 +405,10 @@ pub fn book_grid_phase(
 ///   of any book missing the side at one start or more, the other end of
 ///   `strongest_side_missed`, so the sides lost read as a range. At most
 ///   `most_missed_side`. `None` (null) only when no book misses a start.
+/// - `strongest_side_held` -- the largest full-rate `|avg_queue_imbalance|` of
+///   any book held at every start, the other end of `faintest_side_held`, so
+///   the sides kept read as a range beside the sides lost. At least
+///   `faintest_side_held`. `None` (null) only when `held_books` is 0.
 #[derive(Debug, Serialize)]
 pub struct PhaseAcrossSpacing {
     pub every_s: f64,
@@ -428,6 +432,7 @@ pub struct PhaseAcrossSpacing {
     pub faintest_held_book: Option<usize>,
     pub most_missed_side: Option<f64>,
     pub faintest_side_missed: Option<f64>,
+    pub strongest_side_held: Option<f64>,
 }
 
 /// [`book_grid_phase`] on each book (two or more), then read per spacing.
@@ -516,6 +521,11 @@ pub fn book_grid_phase_across(
                 }
             }
             PhaseAcrossSpacing {
+                strongest_side_held: books
+                    .iter()
+                    .filter(|b| held(b, i))
+                    .map(|b| b.full.avg_queue_imbalance.abs())
+                    .reduce(f64::max),
                 faintest_side_missed: books
                     .iter()
                     .filter(|b| missed(b, i) > 0)
