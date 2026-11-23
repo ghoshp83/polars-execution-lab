@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.67.0] - 2026-11-23
+
+### Added
+- **`strongest_side_held`** on each `book-grid-phase-across` spacing (Rust
+  and Python): the largest full-rate `|avg_queue_imbalance|` of any book held
+  at every start, the other end of `faintest_side_held` and never below it;
+  null when no book is held.
+- **A twenty-fifth recorded day**, `data/real/btc_usd_d25_{1..6}`: the Monday
+  morning after day twenty-four (07:37:20-07:47:20 UTC), with 5,121 trades and
+  55.56 BTC.
+- **A twenty-first full-rate book**, `data/real/btc_usd_d25_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 396 snapshots; 76 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On twenty-one books the strongest side kept is day eleven's (0.699, the
+  clearest of all) at every spacing, at ten starts and at four, so only the
+  faint end of the kept range moves. At ten starts day twenty-five (0.297)
+  becomes that faint end at 5 and 10 seconds: 5 s stays separated, but at
+  10 s `held_no_clearer` goes from 6 to 7 and `missed_no_fainter` from 1 to 4.
+
 ## [0.66.0] - 2026-11-20
 
 ### Added
