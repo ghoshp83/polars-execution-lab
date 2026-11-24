@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.68.0] - 2026-11-24
+
+### Added
+- **`faintest_missed_book`** on each `book-grid-phase-across` spacing (Rust
+  and Python): which book `faintest_side_missed` comes from, the first of a
+  tie; null when no book misses a start. The faint-end twin of
+  `strongest_missed_book`.
+- **A twenty-sixth recorded day**, `data/real/btc_usd_d26_{1..6}`: the Tuesday
+  lunchtime after day twenty-five (12:43:10-12:53:10 UTC), with 9,841 trades
+  and 91.75 BTC.
+- **A twenty-second full-rate book**, `data/real/btc_usd_d26_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 486 snapshots; 17 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On twenty-two books the faintest side lost is day seven's (the faintest of
+  all) at every spacing where a book misses, at ten starts and at four.
+  Day twenty-six (+0.089) splits from 1 s at ten starts; at four starts it is
+  held at 10 s and becomes the faintest side kept there, so `held_no_clearer`
+  goes from 2 to 3 and `missed_no_fainter` from 1 to 9.
+
 ## [0.67.0] - 2026-11-23
 
 ### Added
