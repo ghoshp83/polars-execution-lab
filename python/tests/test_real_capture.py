@@ -1800,3 +1800,85 @@ def test_the_strongest_side_held_is_day_eleven_at_every_spacing():
     assert 20 in ten_s["split_by"]
     assert ten_s["faintest_held_book"] == 16
     assert ten_s["held_no_clearer"] == 2
+
+
+@pytest.fixture(scope="module")
+def day_twenty_six():
+    return [read_ticks(REAL / f"btc_usd_d26_{i}.ndjson") for i in range(1, 7)]
+
+
+TWENTY_TWO = [*TWENTY_ONE, "d26"]
+
+
+def test_day_twenty_six_is_a_tuesday_lunchtime_run_busier_than_day_twenty_five(
+    day_twenty_five, day_twenty_six
+):
+    """A twenty-sixth unbroken run, Tuesday lunchtime the day after day
+    twenty-five: 9,841 trades and 91.75 BTC, more of both than day twenty-five."""
+    ids = [i for s in day_twenty_six for i in s["trade_id"].to_list()]
+    ts = [t for s in day_twenty_six for t in s["ts_ns"].to_list()]
+    assert len(ids) == 9841
+    assert ids == list(range(ids[0], ids[0] + len(ids)))
+    assert ts == sorted(ts)
+    last_day_twenty_five = max(t for s in day_twenty_five for t in s["ts_ns"].to_list())
+    assert 28 * 3600 * 1_000_000_000 < ts[0] - last_day_twenty_five < 30 * 3600 * 1_000_000_000
+    volume = 0.0
+    for s in day_twenty_six:
+        for size in s["size"].to_list():
+            volume += size
+    assert 91.74 < volume < 91.75
+    twenty_five = 0.0
+    for s in day_twenty_five:
+        for size in s["size"].to_list():
+            twenty_five += size
+    assert volume > 1.6 * twenty_five
+
+
+def test_a_twenty_second_book_leans_faintly_to_the_bid_and_splits_from_one_second():
+    """The twenty-second book leans faintly to the bid (+0.089), never flips at the
+    first start, and still loses starts at every spacing from 1 s at ten starts."""
+    book = read_book(REAL / "btc_usd_d26_book_full.ndjson")
+    sweep = book_grid_sweep(book, "BTC-USD", GRID)
+    assert sweep["full"]["snapshots"] == 486
+    assert 0.08 < sweep["full"]["avg_queue_imbalance"] < 0.09
+    assert sweep["sign_flips"] == 0
+    phase = book_grid_phase(book, "BTC-USD", GRID, 10)
+    assert [s["sign_kept_phases"] for s in phase["spacings"]] == [10, 10, 9, 7, 7, 6]
+    phase = book_grid_phase(book, "BTC-USD", GRID, 4)
+    assert [s["sign_kept_phases"] for s in phase["spacings"]] == [4, 4, 4, 3, 2, 4]
+
+    twenty_two = book_grid_across(_full_rate_books(TWENTY_TWO), "BTC-USD", GRID)
+    assert twenty_two["held_spacings"] == 1
+    assert twenty_two["held_without"] == [1, 1, 3, *[1] * 19]
+
+
+def test_the_faintest_side_lost_is_named_day_seven_at_every_split_spacing():
+    """The faintest side lost is one named book: day seven, the faintest of all
+    twenty-two, at every spacing where a book misses, at ten starts and at four.
+    Day twenty-six, the fourth-faintest, misses from 1 s at ten starts; at four
+    starts it is held at 10 s, where it becomes the faintest side kept and
+    leaves nine lost sides at least as clear."""
+    books = _full_rate_books(TWENTY_TWO)
+    every = book_grid_phase_across(books, "BTC-USD", GRID, 10)
+
+    def side(j):
+        return abs(every["books"][j]["full"]["avg_queue_imbalance"])
+
+    faintest = min(side(j) for j in range(len(books)))
+    assert side(2) == faintest
+    assert sorted(side(j) for j in range(len(books)))[3] == side(21)
+    expected = [2, None, 2, 2, 2, 2]
+    assert [s["faintest_missed_book"] for s in every["spacings"]] == expected
+    for s in every["spacings"]:
+        if s["faintest_missed_book"] is not None:
+            assert s["faintest_side_missed"] == faintest
+    for s in every["spacings"][2:]:
+        assert 21 in s["split_by"]
+
+    four = book_grid_phase_across(books, "BTC-USD", GRID, 4)
+    assert [s["faintest_missed_book"] for s in four["spacings"]] == expected
+    ten_s = four["spacings"][5]
+    assert ten_s["faintest_held_book"] == 21
+    assert ten_s["faintest_side_held"] == side(21)
+    assert ten_s["held_no_clearer"] == 3
+    assert ten_s["missed_no_fainter"] == 9

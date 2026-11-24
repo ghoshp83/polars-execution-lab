@@ -2303,3 +2303,104 @@ fn the_strongest_side_held_is_day_eleven_at_every_spacing() {
     assert_eq!(ten_s.faintest_held_book, Some(16));
     assert_eq!(ten_s.held_no_clearer, 2);
 }
+
+fn day_twenty_six() -> Vec<Vec<Tick>> {
+    (1..=6)
+        .map(|i| {
+            read_ticks(format!("data/real/btc_usd_d26_{i}.ndjson")).expect("real session must load")
+        })
+        .collect()
+}
+
+/// A twenty-sixth unbroken run, Tuesday lunchtime the day after day
+/// twenty-five: 9,841 trades and 91.75 BTC, more of both than day twenty-five.
+#[test]
+fn day_twenty_six_is_a_tuesday_lunchtime_run_busier_than_day_twenty_five() {
+    let day_twenty_five = day_twenty_five();
+    let day_twenty_six = day_twenty_six();
+    let ticks: Vec<&Tick> = day_twenty_six.iter().flatten().collect();
+    assert_eq!(ticks.len(), 9841);
+    for pair in ticks.windows(2) {
+        assert_eq!(pair[1].trade_id, pair[0].trade_id + 1);
+        assert!(pair[1].ts_ns >= pair[0].ts_ns);
+    }
+    let last_day_twenty_five = day_twenty_five
+        .iter()
+        .flatten()
+        .map(|t| t.ts_ns)
+        .max()
+        .unwrap();
+    let gap = ticks[0].ts_ns - last_day_twenty_five;
+    assert!(gap > 28 * 3600 * 1_000_000_000 && gap < 30 * 3600 * 1_000_000_000);
+    let volume: f64 = ticks.iter().map(|t| t.size).sum();
+    assert!(volume > 91.74 && volume < 91.75);
+    let twenty_five: f64 = day_twenty_five.iter().flatten().map(|t| t.size).sum();
+    assert!(volume > 1.6 * twenty_five);
+}
+
+const TWENTY_TWO: [&str; 22] = [
+    "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15", "d16", "d17", "d18",
+    "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26",
+];
+
+/// The twenty-second book leans faintly to the bid (+0.089), never flips at the
+/// first start, and still loses starts at every spacing from 1 s at ten starts.
+#[test]
+fn a_twenty_second_book_leans_faintly_to_the_bid_and_splits_from_one_second() {
+    let book = read_book("data/real/btc_usd_d26_book_full.ndjson").unwrap();
+    let sweep = book_grid_sweep(&book, "BTC-USD", &GRID).unwrap();
+    assert_eq!(sweep.full.snapshots, 486);
+    assert!(sweep.full.avg_queue_imbalance > 0.08 && sweep.full.avg_queue_imbalance < 0.09);
+    assert_eq!(sweep.sign_flips, 0);
+    let phase = book_grid_phase(&book, "BTC-USD", &GRID, 10).unwrap();
+    let kept: Vec<usize> = phase.spacings.iter().map(|s| s.sign_kept_phases).collect();
+    assert_eq!(kept, [10, 10, 9, 7, 7, 6]);
+    let phase = book_grid_phase(&book, "BTC-USD", &GRID, 4).unwrap();
+    let kept: Vec<usize> = phase.spacings.iter().map(|s| s.sign_kept_phases).collect();
+    assert_eq!(kept, [4, 4, 4, 3, 2, 4]);
+
+    let twenty_two = book_grid_across(&full_rate_books(&TWENTY_TWO), "BTC-USD", &GRID).unwrap();
+    assert_eq!(twenty_two.held_spacings, 1);
+    let mut without = vec![1; 22];
+    without[2] = 3;
+    assert_eq!(twenty_two.held_without, without);
+}
+
+/// The faintest side lost is one named book: day seven, the faintest of all
+/// twenty-two, at every spacing where a book misses, at ten starts and at four.
+/// Day twenty-six, the fourth-faintest, misses from 1 s at ten starts; at four
+/// starts it is held at 10 s, where it becomes the faintest side kept and
+/// leaves nine lost sides at least as clear.
+#[test]
+fn the_faintest_side_lost_is_named_day_seven_at_every_split_spacing() {
+    let books = full_rate_books(&TWENTY_TWO);
+    let every = book_grid_phase_across(&books, "BTC-USD", &GRID, 10).unwrap();
+    let side = |j: usize| every.books[j].full.avg_queue_imbalance.abs();
+    let faintest = (0..books.len()).map(side).fold(f64::INFINITY, f64::min);
+    assert_eq!(side(2), faintest);
+    let mut sides: Vec<f64> = (0..books.len()).map(side).collect();
+    sides.sort_by(f64::total_cmp);
+    assert_eq!(sides[3], side(21));
+    for (i, s) in every.spacings.iter().enumerate() {
+        if i == 1 {
+            assert_eq!(s.faintest_missed_book, None);
+        } else {
+            assert_eq!(s.faintest_missed_book, Some(2));
+            assert_eq!(s.faintest_side_missed, Some(faintest));
+        }
+    }
+    for s in &every.spacings[2..] {
+        assert!(s.split_by.contains(&21));
+    }
+
+    let four = book_grid_phase_across(&books, "BTC-USD", &GRID, 4).unwrap();
+    for (i, s) in four.spacings.iter().enumerate() {
+        let expected = if i == 1 { None } else { Some(2) };
+        assert_eq!(s.faintest_missed_book, expected);
+    }
+    let ten_s = &four.spacings[5];
+    assert_eq!(ten_s.faintest_held_book, Some(21));
+    assert_eq!(ten_s.faintest_side_held, side(21));
+    assert_eq!(ten_s.held_no_clearer, 3);
+    assert_eq!(ten_s.missed_no_fainter, 9);
+}
