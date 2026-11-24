@@ -644,6 +644,15 @@ def book_grid_phase_across(
                 < abs(runs[faintest_held_book]["full"]["avg_queue_imbalance"])
             ):
                 faintest_held_book = j
+        # First missing book with the faintest side, as the Rust strict-smaller loop.
+        faintest_missed_book = None
+        for j, b in enumerate(runs):
+            if missed(b, i) > 0 and (
+                faintest_missed_book is None
+                or abs(b["full"]["avg_queue_imbalance"])
+                < abs(runs[faintest_missed_book]["full"]["avg_queue_imbalance"])
+            ):
+                faintest_missed_book = j
         spacings.append(
             {
                 "every_s": s,
@@ -703,6 +712,7 @@ def book_grid_phase_across(
                     (abs(b["full"]["avg_queue_imbalance"]) for b in runs if held(b, i)),
                     default=None,
                 ),
+                "faintest_missed_book": faintest_missed_book,
             }
         )
     return {

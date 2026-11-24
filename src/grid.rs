@@ -409,6 +409,10 @@ pub fn book_grid_phase(
 ///   any book held at every start, the other end of `faintest_side_held`, so
 ///   the sides kept read as a range beside the sides lost. At least
 ///   `faintest_side_held`. `None` (null) only when `held_books` is 0.
+/// - `faintest_missed_book` -- which book `faintest_side_missed` comes from
+///   (the first of a tie), the faint end of the sides lost named the way
+///   `strongest_missed_book` names the clear end. `None` (null) only when no
+///   book misses a start.
 #[derive(Debug, Serialize)]
 pub struct PhaseAcrossSpacing {
     pub every_s: f64,
@@ -433,6 +437,7 @@ pub struct PhaseAcrossSpacing {
     pub most_missed_side: Option<f64>,
     pub faintest_side_missed: Option<f64>,
     pub strongest_side_held: Option<f64>,
+    pub faintest_missed_book: Option<usize>,
 }
 
 /// [`book_grid_phase`] on each book (two or more), then read per spacing.
@@ -520,7 +525,15 @@ pub fn book_grid_phase_across(
                     faintest_held_book = Some(j);
                 }
             }
+            // First missing book with the faintest side, strictly smaller only.
+            let mut faintest_missed_book: Option<usize> = None;
+            for (j, b) in books.iter().enumerate() {
+                if missed(b, i) > 0 && faintest_missed_book.is_none_or(|k| side(j) < side(k)) {
+                    faintest_missed_book = Some(j);
+                }
+            }
             PhaseAcrossSpacing {
+                faintest_missed_book,
                 strongest_side_held: books
                     .iter()
                     .filter(|b| held(b, i))
