@@ -120,6 +120,7 @@ FULL_RATE_BOOKS = (
     "data/real/btc_usd_d23_book_full.ndjson",
     "data/real/btc_usd_d24_book_full.ndjson",
     "data/real/btc_usd_d25_book_full.ndjson",
+    "data/real/btc_usd_d26_book_full.ndjson",
 )
 COEF_BPS = 12.5
 PERM_COEF_BPS = 7.5
