@@ -653,6 +653,15 @@ def book_grid_phase_across(
                 < abs(runs[faintest_missed_book]["full"]["avg_queue_imbalance"])
             ):
                 faintest_missed_book = j
+        # First held book with the clearest side, as the Rust strict-greater loop.
+        strongest_held_book = None
+        for j, b in enumerate(runs):
+            if held(b, i) and (
+                strongest_held_book is None
+                or abs(b["full"]["avg_queue_imbalance"])
+                > abs(runs[strongest_held_book]["full"]["avg_queue_imbalance"])
+            ):
+                strongest_held_book = j
         spacings.append(
             {
                 "every_s": s,
@@ -713,6 +722,7 @@ def book_grid_phase_across(
                     default=None,
                 ),
                 "faintest_missed_book": faintest_missed_book,
+                "strongest_held_book": strongest_held_book,
             }
         )
     return {
