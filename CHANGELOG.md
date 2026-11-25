@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.69.0] - 2026-11-25
+
+### Added
+- **`strongest_held_book`** on each `book-grid-phase-across` spacing (Rust
+  and Python): which book `strongest_side_held` comes from, the first of a
+  tie; null when no book is held at every start. The clear-end twin of
+  `faintest_held_book`, and the last of the four named ends.
+- **A twenty-seventh recorded day**, `data/real/btc_usd_d27_{1..6}`: the
+  Wednesday late afternoon after day twenty-six (16:59:20-17:09:20 UTC), with
+  25,400 trades and 290.77 BTC.
+- **A twenty-third full-rate book**, `data/real/btc_usd_d27_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 491 snapshots; 12 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On twenty-three books the clearest side kept is day eleven's at every
+  spacing, at ten starts and at four; with v0.68.0's finding, both outer
+  named ends are fixed books. Day twenty-seven (+0.247) misses one start at
+  2 s, clearer than the faintest side kept there (0.170), so 2 s loses the separation
+  it had on twenty-two books (`held_no_clearer` and `missed_no_fainter` 0 to
+  1); at 5 s it is held and becomes the faintest side kept.
+
 ## [0.68.0] - 2026-11-24
 
 ### Added
