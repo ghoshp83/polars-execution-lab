@@ -417,6 +417,11 @@ pub fn book_grid_phase(
 ///   (the first of a tie), the clear end of the sides kept named the way
 ///   `faintest_held_book` names the faint end, completing the four named
 ///   ends. `None` (null) only when `held_books` is 0.
+/// - `side_margin` -- `faintest_side_held` minus `strongest_side_missed`, so
+///   the gap between the sides kept and the sides lost reads as one number:
+///   above zero, side strength alone separates them and by how much; at or
+///   below zero, how deep the overlap runs. `None` (null) unless some book is
+///   held and some book misses a start.
 #[derive(Debug, Serialize)]
 pub struct PhaseAcrossSpacing {
     pub every_s: f64,
@@ -443,6 +448,7 @@ pub struct PhaseAcrossSpacing {
     pub strongest_side_held: Option<f64>,
     pub faintest_missed_book: Option<usize>,
     pub strongest_held_book: Option<usize>,
+    pub side_margin: Option<f64>,
 }
 
 /// [`book_grid_phase`] on each book (two or more), then read per spacing.
@@ -545,6 +551,9 @@ pub fn book_grid_phase_across(
                 }
             }
             PhaseAcrossSpacing {
+                side_margin: faintest_side_held
+                    .zip(strongest_missed_book)
+                    .map(|(faintest, k)| faintest - side(k)),
                 strongest_held_book,
                 faintest_missed_book,
                 strongest_side_held: books

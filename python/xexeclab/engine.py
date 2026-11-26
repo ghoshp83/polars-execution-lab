@@ -723,6 +723,10 @@ def book_grid_phase_across(
                 ),
                 "faintest_missed_book": faintest_missed_book,
                 "strongest_held_book": strongest_held_book,
+                "side_margin": None
+                if faintest_side_held is None or strongest_missed_book is None
+                else faintest_side_held
+                - abs(runs[strongest_missed_book]["full"]["avg_queue_imbalance"]),
             }
         )
     return {

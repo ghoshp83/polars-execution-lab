@@ -618,6 +618,30 @@ def test_strongest_held_book_carries_the_strongest_side_held():
             assert abs(b["full"]["avg_queue_imbalance"]) == s["strongest_side_held"]
 
 
+def test_side_margin_is_the_gap_between_the_faintest_kept_and_clearest_lost_sides():
+    # Nothing held, or nothing missed: no gap to measure, rather than 0.0.
+    across = book_grid_phase_across(
+        [_kept_at_start_book(), _kept_at_start_book()], "BTC-USD", [2.0], 2
+    )
+    assert across["spacings"][0]["side_margin"] is None
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [2.0], 2)
+    assert across["spacings"][0]["side_margin"] is None
+    # One lost, one kept: the faintest kept side less the clearest lost one.
+    across = book_grid_phase_across([_kept_at_start_book(), _steady_book()], "BTC-USD", [2.0], 2)
+    s = across["spacings"][0]
+    assert s["side_margin"] == s["faintest_side_held"] - s["strongest_side_missed"]
+
+
+def test_side_margin_is_positive_exactly_when_side_strength_separates():
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    for s in across["spacings"]:
+        if s["held_books"] == 0 or s["strongest_missed_book"] is None:
+            assert s["side_margin"] is None
+        else:
+            assert (s["side_margin"] > 0) == (s["held_no_clearer"] == 0)
+
+
 @pytest.mark.parametrize(
     "books, grid, phases",
     [
