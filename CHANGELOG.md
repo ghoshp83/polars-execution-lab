@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.70.0] - 2026-11-26
+
+### Added
+- **`side_margin`** on each `book-grid-phase-across` spacing (Rust and
+  Python): `faintest_side_held` minus `strongest_side_missed`, null unless
+  some book is held and some book misses a start. Above zero exactly when
+  `held_no_clearer` is 0, so the separation reads as a width and an overlap
+  as a depth.
+- **A twenty-eighth recorded day**, `data/real/btc_usd_d28_{1..6}`: the first
+  run after midnight UTC, Thursday 00:18:30-00:28:30 UTC, with 13,311 trades
+  and 99.02 BTC.
+- **A twenty-fourth full-rate book**, `data/real/btc_usd_d28_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 485 snapshots; 5 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On twenty-four books at ten starts the margin is positive only at 0.25 s
+  (0.023) and 5 s (0.077), so the widest separation is not at the finest
+  spacing; 2 s is the exact mirror of 5 s (days five and twenty-seven swap
+  ends) and the 10 s overlap is 0.333 deep. Day twenty-eight becomes the
+  clearest side lost at 1 s and deepens that overlap from -0.042 to -0.069.
+  At four starts only 0.25 s is separated.
+
 ## [0.69.0] - 2026-11-25
 
 ### Added
