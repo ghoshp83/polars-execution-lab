@@ -1964,3 +1964,87 @@ def test_the_strongest_side_kept_is_named_day_eleven_at_every_spacing():
 
     four = book_grid_phase_across(books, "BTC-USD", GRID, 4)
     assert [s["strongest_held_book"] for s in four["spacings"]] == [6] * 6
+
+
+@pytest.fixture(scope="module")
+def day_twenty_eight():
+    return [read_ticks(REAL / f"btc_usd_d28_{i}.ndjson") for i in range(1, 7)]
+
+
+TWENTY_FOUR = [*TWENTY_THREE, "d28"]
+
+
+def test_day_twenty_eight_is_a_thursday_after_midnight_run_a_third_of_day_twenty_seven(
+    day_twenty_seven, day_twenty_eight
+):
+    """A twenty-eighth unbroken run and the first after midnight UTC, Thursday
+    seven hours after day twenty-seven: 13,311 trades and 99.02 BTC, about a
+    third of that late afternoon's volume."""
+    ids = [i for s in day_twenty_eight for i in s["trade_id"].to_list()]
+    ts = [t for s in day_twenty_eight for t in s["ts_ns"].to_list()]
+    assert len(ids) == 13311
+    assert ids == list(range(ids[0], ids[0] + len(ids)))
+    assert ts == sorted(ts)
+    last_day_twenty_seven = max(t for s in day_twenty_seven for t in s["ts_ns"].to_list())
+    assert 7 * 3600 * 1_000_000_000 < ts[0] - last_day_twenty_seven < 8 * 3600 * 1_000_000_000
+    volume = 0.0
+    for s in day_twenty_eight:
+        for size in s["size"].to_list():
+            volume += size
+    assert 99.02 < volume < 99.03
+    twenty_seven = 0.0
+    for s in day_twenty_seven:
+        for size in s["size"].to_list():
+            twenty_seven += size
+    assert volume < 0.35 * twenty_seven
+
+
+def test_a_twenty_fourth_book_leans_to_the_bid_and_splits_from_one_second():
+    """The twenty-fourth book leans to the bid (+0.141), flips twice at the first
+    start, and at ten starts loses starts from 1 s on."""
+    book = read_book(REAL / "btc_usd_d28_book_full.ndjson")
+    sweep = book_grid_sweep(book, "BTC-USD", GRID)
+    assert sweep["full"]["snapshots"] == 485
+    assert 0.14 < sweep["full"]["avg_queue_imbalance"] < 0.15
+    assert sweep["sign_flips"] == 2
+    phase = book_grid_phase(book, "BTC-USD", GRID, 10)
+    assert [s["sign_kept_phases"] for s in phase["spacings"]] == [10, 10, 9, 9, 5, 7]
+    phase = book_grid_phase(book, "BTC-USD", GRID, 4)
+    assert [s["sign_kept_phases"] for s in phase["spacings"]] == [4, 4, 4, 4, 2, 2]
+
+    twenty_four = book_grid_across(_full_rate_books(TWENTY_FOUR), "BTC-USD", GRID)
+    assert twenty_four["held_spacings"] == 1
+    assert twenty_four["held_without"] == [1, 1, 3, *[1] * 21]
+
+
+def test_the_side_margin_is_widest_at_five_seconds_and_mirrors_two():
+    """The gap between the sides kept and lost is widest at 5 s, not at the finest
+    spacing: at ten starts it is positive only at 0.25 s (0.023) and 5 s
+    (0.077), and 2 s is the exact mirror of 5 s because days five and
+    twenty-seven swap ends. At 10 s the overlap runs a third of the way down
+    the scale. Day twenty-eight, lost once at 1 s, becomes the clearest side
+    lost there and deepens that overlap."""
+    books = _full_rate_books(TWENTY_FOUR)
+    every = book_grid_phase_across(books, "BTC-USD", GRID, 10)
+    for s in every["spacings"]:
+        if s["side_margin"] is not None:
+            assert (s["side_margin"] > 0) == (s["held_no_clearer"] == 0)
+    m = [s["side_margin"] for s in every["spacings"]]
+    assert m[1] is None
+    assert [i for i, x in enumerate(m) if x is not None and x > 0] == [0, 4]
+    assert m[4] > m[0]
+    assert m[3] == -m[4]
+    assert every["spacings"][3]["faintest_held_book"] == 0
+    assert every["spacings"][4]["faintest_held_book"] == 22
+    assert m[5] < -0.33
+
+    assert every["spacings"][2]["strongest_missed_book"] == 23
+    before = book_grid_phase_across(books[:23], "BTC-USD", GRID, 10)
+    assert m[2] < before["spacings"][2]["side_margin"]
+
+    four = book_grid_phase_across(books, "BTC-USD", GRID, 4)
+    assert [
+        i
+        for i, s in enumerate(four["spacings"])
+        if s["side_margin"] is not None and s["side_margin"] > 0
+    ] == [0]
