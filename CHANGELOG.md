@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.71.0] - 2026-11-27
+
+### Added
+- **`widest_margin_spacing`** on `book-grid-phase-across` (Rust and Python):
+  the `every_s` of the first spacing with the largest `side_margin`, null when
+  no spacing has one.
+- **A twenty-ninth recorded day**, `data/real/btc_usd_d29_{1..6}`: Friday
+  00:17:30-00:27:30 UTC, with 5,287 trades and 39.91 BTC.
+- **A twenty-fifth full-rate book**, `data/real/btc_usd_d29_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 291 snapshots; 181 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On twenty-five books the widest margin is at 5 s with ten starts and at
+  0.25 s with four, so where side strength separates best depends on how many
+  starts are tried. Day twenty-nine (queue -0.951, the clearest side of all
+  twenty-five) is kept everywhere, takes the strongest kept end from day
+  eleven at every spacing, and moves no margin.
+
 ## [0.70.0] - 2026-11-26
 
 ### Added
