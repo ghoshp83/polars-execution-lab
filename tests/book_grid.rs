@@ -563,6 +563,34 @@ fn side_margin_is_the_gap_between_the_faintest_kept_and_clearest_lost_sides() {
 }
 
 #[test]
+fn widest_margin_spacing_names_the_first_spacing_with_the_largest_margin() {
+    // No margin anywhere: no spacing to name, rather than the first one.
+    let books = [steady_book(), steady_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 2.0], 2).unwrap();
+    assert_eq!(across.widest_margin_spacing, None);
+    // Otherwise it is a spacing whose margin no other spacing beats, and the
+    // first of a tie.
+    let books = [
+        book(),
+        steady_book(),
+        kept_at_start_book(),
+        kept_at_start_book(),
+    ];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 1.0, 2.0], 2).unwrap();
+    let margins: Vec<_> = across.spacings.iter().map(|s| s.side_margin).collect();
+    let widest = margins
+        .iter()
+        .flatten()
+        .cloned()
+        .fold(f64::NEG_INFINITY, f64::max);
+    let first = margins.iter().position(|m| *m == Some(widest));
+    assert_eq!(
+        across.widest_margin_spacing,
+        first.map(|i| across.spacings[i].every_s)
+    );
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());

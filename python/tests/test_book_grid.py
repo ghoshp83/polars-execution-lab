@@ -642,6 +642,24 @@ def test_side_margin_is_positive_exactly_when_side_strength_separates():
             assert (s["side_margin"] > 0) == (s["held_no_clearer"] == 0)
 
 
+def test_widest_margin_spacing_names_the_first_spacing_with_the_largest_margin():
+    # No margin anywhere: no spacing to name, rather than the first one.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert across["widest_margin_spacing"] is None
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    margins = [s["side_margin"] for s in across["spacings"]]
+    widest = max(m for m in margins if m is not None)
+    assert across["widest_margin_spacing"] == across["spacings"][margins.index(widest)]["every_s"]
+
+
+def test_widest_margin_spacing_is_null_only_when_every_margin_is():
+    books = [_kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    no_margin = all(s["side_margin"] is None for s in across["spacings"])
+    assert (across["widest_margin_spacing"] is None) == no_margin
+
+
 @pytest.mark.parametrize(
     "books, grid, phases",
     [

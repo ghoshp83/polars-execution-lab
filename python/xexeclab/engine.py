@@ -744,7 +744,19 @@ def book_grid_phase_across(
             )
             for out in range(len(runs))
         ],
+        "widest_margin_spacing": _widest_margin_spacing(spacings),
     }
+
+
+def _widest_margin_spacing(spacings: list[dict]) -> float | None:
+    """``every_s`` of the first spacing with the largest ``side_margin``; None
+    when no spacing has one."""
+    best = None
+    for s in spacings:
+        m = s["side_margin"]
+        if m is not None and (best is None or m > best["side_margin"]):
+            best = s
+    return None if best is None else best["every_s"]
 
 
 def sweep_cost(df: pl.DataFrame, product: str, side: str, order_size: float) -> dict:
