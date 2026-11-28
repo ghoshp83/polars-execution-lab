@@ -157,7 +157,7 @@ uv run xexeclab book-grid-across --input data/real/btc_usd_d5_book_full.ndjson,d
 uv run xexeclab book-grid-phase --input data/real/btc_usd_d7_book_full.ndjson --every-grid 0.25,0.5,1,2,5,10 --phases 10
 
 # the same starts on every book at once: which spacings hold on all of them at every start
-uv run xexeclab book-grid-phase-across --input data/real/btc_usd_d5_book_full.ndjson,data/real/btc_usd_d6_book_full.ndjson,data/real/btc_usd_d7_book_full.ndjson,data/real/btc_usd_d8_book_full.ndjson,data/real/btc_usd_d9_book_full.ndjson,data/real/btc_usd_d10_book_full.ndjson,data/real/btc_usd_d11_book_full.ndjson,data/real/btc_usd_d12_book_full.ndjson,data/real/btc_usd_d13_book_full.ndjson,data/real/btc_usd_d14_book_full.ndjson,data/real/btc_usd_d15_book_full.ndjson,data/real/btc_usd_d16_book_full.ndjson,data/real/btc_usd_d17_book_full.ndjson,data/real/btc_usd_d18_book_full.ndjson,data/real/btc_usd_d19_book_full.ndjson,data/real/btc_usd_d20_book_full.ndjson,data/real/btc_usd_d21_book_full.ndjson,data/real/btc_usd_d22_book_full.ndjson,data/real/btc_usd_d23_book_full.ndjson,data/real/btc_usd_d24_book_full.ndjson,data/real/btc_usd_d25_book_full.ndjson,data/real/btc_usd_d26_book_full.ndjson,data/real/btc_usd_d27_book_full.ndjson,data/real/btc_usd_d28_book_full.ndjson,data/real/btc_usd_d29_book_full.ndjson --every-grid 0.25,0.5,1,2,5,10 --phases 10
+uv run xexeclab book-grid-phase-across --input data/real/btc_usd_d5_book_full.ndjson,data/real/btc_usd_d6_book_full.ndjson,data/real/btc_usd_d7_book_full.ndjson,data/real/btc_usd_d8_book_full.ndjson,data/real/btc_usd_d9_book_full.ndjson,data/real/btc_usd_d10_book_full.ndjson,data/real/btc_usd_d11_book_full.ndjson,data/real/btc_usd_d12_book_full.ndjson,data/real/btc_usd_d13_book_full.ndjson,data/real/btc_usd_d14_book_full.ndjson,data/real/btc_usd_d15_book_full.ndjson,data/real/btc_usd_d16_book_full.ndjson,data/real/btc_usd_d17_book_full.ndjson,data/real/btc_usd_d18_book_full.ndjson,data/real/btc_usd_d19_book_full.ndjson,data/real/btc_usd_d20_book_full.ndjson,data/real/btc_usd_d21_book_full.ndjson,data/real/btc_usd_d22_book_full.ndjson,data/real/btc_usd_d23_book_full.ndjson,data/real/btc_usd_d24_book_full.ndjson,data/real/btc_usd_d25_book_full.ndjson,data/real/btc_usd_d26_book_full.ndjson,data/real/btc_usd_d27_book_full.ndjson,data/real/btc_usd_d28_book_full.ndjson,data/real/btc_usd_d29_book_full.ndjson,data/real/btc_usd_d30_book_full.ndjson --every-grid 0.25,0.5,1,2,5,10 --phases 10
 
 # cost of sweeping a marketable order through the L2 book (realised VWAP / slippage)
 uv run xexeclab sweep   --input data/sample_book.ndjson --side buy --size 2.0
@@ -459,9 +459,9 @@ This is a **market-data and execution-analytics** project, not a trading system.
   `data/sample_quotes.ndjson`, and `data/sample_book.ndjson` let every command
   and test run with no network. The `data/sample_*` files are written by hand
   to make each command's point on a few rows. `data/real/` holds a hundred and
-  seventy-four recorded sessions — twenty-nine ten-minute runs of consecutive BTC-USD trades on
-  different days, 1,916, 5,248, 1,986, 938, 2,425, 1,738, 2,778, 2,987, 2,355, 3,042, 1,882, 3,049, 5,228, 3,288, 2,794, 2,963, 3,092, 3,003, 6,548, 9,128, 45,718, 9,193, 7,636, 6,272, 5,121, 9,841, 25,400, 13,311 and 5,287 of them —
-  plus 100 seconds of recorded quotes and twenty-seven recorded books. They are real but are not a sample
+  eighty recorded sessions — thirty ten-minute runs of consecutive BTC-USD trades on
+  different days, 1,916, 5,248, 1,986, 938, 2,425, 1,738, 2,778, 2,987, 2,355, 3,042, 1,882, 3,049, 5,228, 3,288, 2,794, 2,963, 3,092, 3,003, 6,548, 9,128, 45,718, 9,193, 7,636, 6,272, 5,121, 9,841, 25,400, 13,311, 5,287 and 4,095 of them —
+  plus 100 seconds of recorded quotes and twenty-eight recorded books. They are real but are not a sample
   of a market: see `data/real/README.md`. The day-three book keeps ten levels
   a side, which averaged 0.66 BTC on the ask: a 2 BTC sweep runs off it in
   every snapshot, so its cost there is a floor. The day-four book keeps fifty,
@@ -729,9 +729,17 @@ This is a **market-data and execution-analytics** project, not a trading system.
   the widest margin is at five seconds with ten starts but at a quarter second
   with four. Day twenty-nine takes the strongest kept end from day eleven at
   every spacing, which it had held in every count until now, and moves no
-  margin: a book kept everywhere and clearer than all the rest cannot. It is
-  measured on twenty-five books, not proven. No start and no spacing is named
-  best.
+  margin: a book kept everywhere and clearer than all the rest cannot.
+  **Separation is not the same as being held.** `separated_spacings` lists, in
+  grid order, every spacing whose `side_margin` is positive. On twenty-six
+  books it is 0.25 s and 5 s at ten starts — two spacings that are not
+  neighbours — and 0.25 s alone at four. The half second, the only spacing
+  held on every book, is never on the list: nothing is lost there, so there is
+  nothing to separate. A twenty-sixth book (day thirty, Saturday just after
+  midnight UTC, 4,095 trades and 23.2 BTC; queue -0.790, second only to day
+  twenty-nine) never flips, is kept at every spacing from every start, and
+  changes neither list nor any margin. It is measured on twenty-six books, not
+  proven. No start and no spacing is named best.
 - L2 depth is **reconstructed** from Coinbase's `level2_batch` channel (a
   snapshot plus batched deltas) and recorded to the top-N levels per side —
   enough for resting-depth, depth-imbalance, spread, and **top-of-book queue-size**
