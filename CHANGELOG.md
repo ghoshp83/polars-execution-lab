@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.72.0] - 2026-11-28
+
+### Added
+- **`separated_spacings`** on `book-grid-phase-across` (Rust and Python):
+  the `every_s` of each spacing whose `side_margin` is positive, in grid
+  order; empty when none is.
+- **A thirtieth recorded day**, `data/real/btc_usd_d30_{1..6}`: Saturday
+  00:21:30-00:31:30 UTC, with 4,095 trades and 23.24 BTC.
+- **A twenty-sixth full-rate book**, `data/real/btc_usd_d30_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 317 snapshots; 141 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On twenty-six books side strength separates kept from lost at 0.25 s and
+  5 s with ten starts (not neighbours) and at 0.25 s alone with four. The
+  half second, held on every book, is never separated, because nothing is
+  lost there. Day thirty (queue -0.790) is kept everywhere and changes neither
+  list nor any margin.
+
 ## [0.71.0] - 2026-11-27
 
 ### Added
