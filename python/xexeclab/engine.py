@@ -745,6 +745,9 @@ def book_grid_phase_across(
             for out in range(len(runs))
         ],
         "widest_margin_spacing": _widest_margin_spacing(spacings),
+        "separated_spacings": [
+            s["every_s"] for s in spacings if s["side_margin"] is not None and s["side_margin"] > 0
+        ],
     }
 
 

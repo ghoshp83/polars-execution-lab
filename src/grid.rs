@@ -460,7 +460,10 @@ pub struct PhaseAcrossSpacing {
 /// `widest_margin_spacing` is the `every_s` of the first spacing with the
 /// largest `side_margin` (null when no spacing has one): where side strength
 /// separates kept from lost most clearly, or overlaps least if it nowhere
-/// separates.
+/// separates. `separated_spacings` lists, in grid order, the `every_s` of each
+/// spacing whose `side_margin` is positive: every spacing where each kept side
+/// is clearer than each lost one. It may be empty even when
+/// `widest_margin_spacing` is not, and need not be a run of neighbours.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -469,6 +472,7 @@ pub struct GridPhaseAcross {
     pub first_phase_held_spacings: usize,
     pub held_without: Vec<usize>,
     pub widest_margin_spacing: Option<f64>,
+    pub separated_spacings: Vec<f64>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -653,6 +657,11 @@ pub fn book_grid_phase_across(
         }
     }
     let widest_margin_spacing = widest.map(|(_, every_s)| every_s);
+    let separated_spacings = spacings
+        .iter()
+        .filter(|s| s.side_margin.is_some_and(|m| m > 0.0))
+        .map(|s| s.every_s)
+        .collect();
     Ok(GridPhaseAcross {
         books,
         spacings,
@@ -660,5 +669,6 @@ pub fn book_grid_phase_across(
         first_phase_held_spacings,
         held_without,
         widest_margin_spacing,
+        separated_spacings,
     })
 }

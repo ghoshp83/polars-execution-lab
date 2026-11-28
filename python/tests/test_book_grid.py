@@ -660,6 +660,31 @@ def test_widest_margin_spacing_is_null_only_when_every_margin_is():
     assert (across["widest_margin_spacing"] is None) == no_margin
 
 
+def test_separated_spacings_are_exactly_those_where_no_kept_side_is_fainter_than_a_lost_one():
+    # No book misses anywhere: there is nothing to separate from.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert across["separated_spacings"] == []
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    assert across["separated_spacings"] == [
+        s["every_s"]
+        for s in across["spacings"]
+        if s["side_margin"] is not None and s["held_no_clearer"] == 0
+    ]
+    # A separated spacing has a margin, so the widest one is named.
+    if across["separated_spacings"]:
+        assert across["widest_margin_spacing"] is not None
+
+
+def test_separated_spacings_keep_grid_order_and_never_outnumber_the_grid():
+    books = [_book(), _steady_book(), _kept_at_start_book()]
+    grid = [2.0, 0.5, 1.0]
+    across = book_grid_phase_across(books, "BTC-USD", grid, 2)
+    sep = across["separated_spacings"]
+    assert len(sep) <= len(grid)
+    assert sep == [g for g in grid if g in sep]
+
+
 @pytest.mark.parametrize(
     "books, grid, phases",
     [
