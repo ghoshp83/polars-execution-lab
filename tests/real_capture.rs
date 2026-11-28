@@ -2682,3 +2682,86 @@ fn the_widest_margin_moves_with_the_starts_and_day_twenty_nine_takes_the_clear_e
         assert_eq!(s.side_margin, b.side_margin);
     }
 }
+
+fn day_thirty() -> Vec<Vec<Tick>> {
+    (1..=6)
+        .map(|i| {
+            read_ticks(format!("data/real/btc_usd_d30_{i}.ndjson")).expect("real session must load")
+        })
+        .collect()
+}
+
+/// A thirtieth unbroken run, Saturday just after midnight UTC and a day after
+/// day twenty-nine: 4,095 trades and 23.24 BTC, under three fifths of its.
+#[test]
+fn day_thirty_is_a_saturday_after_midnight_run_under_three_fifths_of_day_twenty_nine() {
+    let day_twenty_nine = day_twenty_nine();
+    let day_thirty = day_thirty();
+    let ticks: Vec<&Tick> = day_thirty.iter().flatten().collect();
+    assert_eq!(ticks.len(), 4095);
+    for pair in ticks.windows(2) {
+        assert_eq!(pair[1].trade_id, pair[0].trade_id + 1);
+        assert!(pair[1].ts_ns >= pair[0].ts_ns);
+    }
+    let last_day_twenty_nine = day_twenty_nine
+        .iter()
+        .flatten()
+        .map(|t| t.ts_ns)
+        .max()
+        .unwrap();
+    let gap = ticks[0].ts_ns - last_day_twenty_nine;
+    assert!(gap > 23 * 3600 * 1_000_000_000 && gap < 24 * 3600 * 1_000_000_000);
+    let volume: f64 = ticks.iter().map(|t| t.size).sum();
+    assert!(volume > 23.23 && volume < 23.24);
+    let twenty_nine: f64 = day_twenty_nine.iter().flatten().map(|t| t.size).sum();
+    assert!(volume < 0.6 * twenty_nine);
+}
+
+const TWENTY_SIX: [&str; 26] = [
+    "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15", "d16", "d17", "d18",
+    "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26", "d27", "d28", "d29", "d30",
+];
+
+/// The twenty-sixth book leans to the ask (-0.790), second only to day
+/// twenty-nine, never flips, and is kept at every spacing from every start.
+#[test]
+fn a_twenty_sixth_book_leans_second_hardest_to_the_ask_and_is_kept_everywhere() {
+    let book = read_book("data/real/btc_usd_d30_book_full.ndjson").unwrap();
+    let sweep = book_grid_sweep(&book, "BTC-USD", &GRID).unwrap();
+    assert_eq!(sweep.full.snapshots, 317);
+    assert!(sweep.full.avg_queue_imbalance > -0.80 && sweep.full.avg_queue_imbalance < -0.78);
+    assert_eq!(sweep.sign_flips, 0);
+    for phases in [4, 10] {
+        let phase = book_grid_phase(&book, "BTC-USD", &GRID, phases).unwrap();
+        assert!(phase.spacings.iter().all(|s| s.sign_kept_phases == phases));
+    }
+
+    let twenty_six = book_grid_across(&full_rate_books(&TWENTY_SIX), "BTC-USD", &GRID).unwrap();
+    assert_eq!(twenty_six.held_spacings, 1);
+    let mut without = vec![1; 26];
+    without[2] = 3;
+    assert_eq!(twenty_six.held_without, without);
+}
+
+/// Side strength separates kept from lost at two spacings that are not
+/// neighbours at ten starts (0.25 s and 5 s) and at one at four (0.25 s). The
+/// half second, held on every book, is never separated: nothing is lost there
+/// to separate from. Day thirty, kept everywhere, changes neither list.
+#[test]
+fn separation_holds_at_two_spacings_apart_and_never_at_the_one_held_everywhere() {
+    let books = full_rate_books(&TWENTY_SIX);
+    for (phases, expected) in [(10, vec![0.25, 5.0]), (4, vec![0.25])] {
+        let all = book_grid_phase_across(&books, "BTC-USD", &GRID, phases).unwrap();
+        assert_eq!(all.separated_spacings, expected);
+        let before = book_grid_phase_across(&books[..25], "BTC-USD", &GRID, phases).unwrap();
+        assert_eq!(before.separated_spacings, expected);
+        let half = &all.spacings[1];
+        assert_eq!(half.every_s, 0.5);
+        assert_eq!(half.held_books, 26);
+        assert_eq!(half.side_margin, None);
+        for (s, b) in all.spacings.iter().zip(&before.spacings) {
+            assert_eq!(s.side_margin, b.side_margin);
+            assert_eq!(s.strongest_held_book, Some(24));
+        }
+    }
+}
