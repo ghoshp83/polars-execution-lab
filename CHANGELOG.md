@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.73.0] - 2026-11-29
+
+### Added
+- **`separated_without`** on `book-grid-phase-across` (Rust and Python): for
+  each book, how many spacings would be in `separated_spacings` with that book
+  left out. It can be above or below the full count.
+- **A thirty-first recorded day**, `data/real/btc_usd_d31_{1..6}`: Sunday
+  00:19:20-00:29:20 UTC, with 4,333 trades and 17.99 BTC.
+- **A twenty-seventh full-rate book**, `data/real/btc_usd_d31_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 279 snapshots; 152 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- The 0.25 s separation rests on day seven, the only book lost there. Without
+  it the separated count falls from two to one with ten starts and from one to
+  zero with four, while the held count rises from one to two. Leaving out day
+  five or twenty-seven (ten starts), or day fourteen or sixteen (four), adds
+  one. Day thirty-one (queue -0.473) is kept everywhere and changes none of
+  these counts.
+
 ## [0.72.0] - 2026-11-28
 
 ### Added
