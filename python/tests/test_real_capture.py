@@ -2187,3 +2187,81 @@ def test_separation_holds_at_two_spacings_apart_and_never_at_the_one_held_everyw
     for s, b in zip(full["spacings"], before["spacings"], strict=True):
         assert s["side_margin"] == b["side_margin"]
         assert s["strongest_held_book"] == 24
+
+
+@pytest.fixture(scope="module")
+def day_thirty_one():
+    return [read_ticks(REAL / f"btc_usd_d31_{i}.ndjson") for i in range(1, 7)]
+
+
+TWENTY_SEVEN = [*TWENTY_SIX, "d31"]
+
+
+def test_day_thirty_one_is_a_sunday_after_midnight_run_of_more_trades_in_less_volume(
+    day_thirty, day_thirty_one
+):
+    """A thirty-first unbroken run, Sunday just after midnight UTC and a day
+    after day thirty: 4,333 trades, more than its 4,095, in under four fifths of
+    its volume (17.99 BTC)."""
+    ids = [i for s in day_thirty_one for i in s["trade_id"].to_list()]
+    ts = [t for s in day_thirty_one for t in s["ts_ns"].to_list()]
+    assert len(ids) == 4333
+    assert len(ids) > sum(s.height for s in day_thirty)
+    assert ids == list(range(ids[0], ids[0] + len(ids)))
+    assert ts == sorted(ts)
+    last_day_thirty = max(t for s in day_thirty for t in s["ts_ns"].to_list())
+    assert 23 * 3600 * 1_000_000_000 < ts[0] - last_day_thirty < 24 * 3600 * 1_000_000_000
+    volume = 0.0
+    for s in day_thirty_one:
+        for size in s["size"].to_list():
+            volume += size
+    assert 17.99 < volume < 18.0
+    thirty = 0.0
+    for s in day_thirty:
+        for size in s["size"].to_list():
+            thirty += size
+    assert volume < 0.8 * thirty
+
+
+def test_a_twenty_seventh_book_leans_to_the_ask_and_is_kept_everywhere():
+    """The twenty-seventh book leans to the ask (-0.473), never flips, and is
+    kept at every spacing from every start."""
+    book = read_book(REAL / "btc_usd_d31_book_full.ndjson")
+    sweep = book_grid_sweep(book, "BTC-USD", GRID)
+    assert sweep["full"]["snapshots"] == 279
+    assert -0.48 < sweep["full"]["avg_queue_imbalance"] < -0.47
+    assert sweep["sign_flips"] == 0
+    for phases in (4, 10):
+        phase = book_grid_phase(book, "BTC-USD", GRID, phases)
+        assert all(s["sign_kept_phases"] == phases for s in phase["spacings"])
+
+    twenty_seven = book_grid_across(_full_rate_books(TWENTY_SEVEN), "BTC-USD", GRID)
+    assert twenty_seven["held_spacings"] == 1
+    assert twenty_seven["held_without"] == [1, 1, 3, *[1] * 24]
+
+
+@pytest.mark.parametrize(
+    "phases, listed, changed",
+    [(10, [0.25, 5.0], {0: 3, 2: 1, 22: 3}), (4, [0.25], {2: 0, 9: 2, 11: 2})],
+)
+def test_leaving_out_day_seven_gains_a_held_spacing_and_loses_a_separated_one(
+    phases, listed, changed
+):
+    """Day seven is the only book lost at 0.25 s, so leaving it out leaves
+    nothing to separate there: at four starts no separated spacing is left,
+    while the held count rises. Leaving out other books adds one: day fourteen
+    or sixteen at four starts, day five or twenty-seven at ten. Day thirty-one
+    changes none of it."""
+    books = _full_rate_books(TWENTY_SEVEN)
+    full = book_grid_phase_across(books, "BTC-USD", GRID, phases)
+    assert full["separated_spacings"] == listed
+    without = [changed.get(out, len(listed)) for out in range(27)]
+    assert full["separated_without"] == without
+    assert (full["held_spacings"], full["held_without"][2]) == (1, 2)
+    before = book_grid_phase_across(books[:26], "BTC-USD", GRID, phases)
+    assert before["separated_spacings"] == listed
+    assert before["separated_without"] == without[:26]
+    # Checked against the sweep rerun without day seven.
+    rerun = book_grid_phase_across([*books[:2], *books[3:]], "BTC-USD", GRID, phases)
+    assert rerun["separated_spacings"] == listed[1:]
+    assert rerun["spacings"][0]["side_margin"] is None

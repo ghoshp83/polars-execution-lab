@@ -2765,3 +2765,92 @@ fn separation_holds_at_two_spacings_apart_and_never_at_the_one_held_everywhere()
         }
     }
 }
+
+fn day_thirty_one() -> Vec<Vec<Tick>> {
+    (1..=6)
+        .map(|i| {
+            read_ticks(format!("data/real/btc_usd_d31_{i}.ndjson")).expect("real session must load")
+        })
+        .collect()
+}
+
+/// A thirty-first unbroken run, Sunday just after midnight UTC and a day after
+/// day thirty: 4,333 trades, more than its 4,095, in under four fifths of its
+/// volume (17.99 BTC).
+#[test]
+fn day_thirty_one_is_a_sunday_after_midnight_run_of_more_trades_in_less_volume() {
+    let day_thirty = day_thirty();
+    let day_thirty_one = day_thirty_one();
+    let ticks: Vec<&Tick> = day_thirty_one.iter().flatten().collect();
+    assert_eq!(ticks.len(), 4333);
+    assert!(ticks.len() > day_thirty.iter().flatten().count());
+    for pair in ticks.windows(2) {
+        assert_eq!(pair[1].trade_id, pair[0].trade_id + 1);
+        assert!(pair[1].ts_ns >= pair[0].ts_ns);
+    }
+    let last_day_thirty = day_thirty.iter().flatten().map(|t| t.ts_ns).max().unwrap();
+    let gap = ticks[0].ts_ns - last_day_thirty;
+    assert!(gap > 23 * 3600 * 1_000_000_000 && gap < 24 * 3600 * 1_000_000_000);
+    let volume: f64 = ticks.iter().map(|t| t.size).sum();
+    assert!(volume > 17.99 && volume < 18.0);
+    let thirty: f64 = day_thirty.iter().flatten().map(|t| t.size).sum();
+    assert!(volume < 0.8 * thirty);
+}
+
+const TWENTY_SEVEN: [&str; 27] = [
+    "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15", "d16", "d17", "d18",
+    "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26", "d27", "d28", "d29", "d30", "d31",
+];
+
+/// The twenty-seventh book leans to the ask (-0.473), never flips, and is kept
+/// at every spacing from every start.
+#[test]
+fn a_twenty_seventh_book_leans_to_the_ask_and_is_kept_everywhere() {
+    let book = read_book("data/real/btc_usd_d31_book_full.ndjson").unwrap();
+    let sweep = book_grid_sweep(&book, "BTC-USD", &GRID).unwrap();
+    assert_eq!(sweep.full.snapshots, 279);
+    assert!(sweep.full.avg_queue_imbalance > -0.48 && sweep.full.avg_queue_imbalance < -0.47);
+    assert_eq!(sweep.sign_flips, 0);
+    for phases in [4, 10] {
+        let phase = book_grid_phase(&book, "BTC-USD", &GRID, phases).unwrap();
+        assert!(phase.spacings.iter().all(|s| s.sign_kept_phases == phases));
+    }
+
+    let twenty_seven = book_grid_across(&full_rate_books(&TWENTY_SEVEN), "BTC-USD", &GRID).unwrap();
+    assert_eq!(twenty_seven.held_spacings, 1);
+    let mut without = vec![1; 27];
+    without[2] = 3;
+    assert_eq!(twenty_seven.held_without, without);
+}
+
+/// Day seven is the only book lost at 0.25 s, so leaving it out leaves nothing
+/// to separate there: at four starts no separated spacing is left, while the
+/// held count rises. Leaving out other books adds one: day fourteen or sixteen
+/// at four starts, day five or twenty-seven at ten. Day thirty-one changes none
+/// of it.
+#[test]
+fn leaving_out_day_seven_gains_a_held_spacing_and_loses_a_separated_one() {
+    let books = full_rate_books(&TWENTY_SEVEN);
+    for (phases, listed, changed) in [
+        (10, vec![0.25, 5.0], [(0, 3), (2, 1), (22, 3)]),
+        (4, vec![0.25], [(2, 0), (9, 2), (11, 2)]),
+    ] {
+        let all = book_grid_phase_across(&books, "BTC-USD", &GRID, phases).unwrap();
+        assert_eq!(all.separated_spacings, listed);
+        let mut without = vec![listed.len(); 27];
+        for (out, n) in changed {
+            without[out] = n;
+        }
+        assert_eq!(all.separated_without, without);
+        assert_eq!((all.held_spacings, all.held_without[2]), (1, 2));
+        let before = book_grid_phase_across(&books[..26], "BTC-USD", &GRID, phases).unwrap();
+        assert_eq!(before.separated_spacings, listed);
+        assert_eq!(before.separated_without, without[..26]);
+        // Checked against the sweep rerun without day seven.
+        let mut rest = books.clone();
+        rest.remove(2);
+        let rerun = book_grid_phase_across(&rest, "BTC-USD", &GRID, phases).unwrap();
+        assert_eq!(rerun.separated_spacings, listed[1..]);
+        assert_eq!(rerun.spacings[0].side_margin, None);
+    }
+}
