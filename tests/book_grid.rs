@@ -617,6 +617,31 @@ fn separated_spacings_are_exactly_those_where_no_kept_side_is_fainter_than_a_los
 }
 
 #[test]
+fn separated_without_matches_the_sweep_rerun_with_each_book_removed() {
+    let books = [
+        book(),
+        steady_book(),
+        kept_at_start_book(),
+        kept_at_start_book(),
+    ];
+    let grid = [0.5, 1.0, 2.0];
+    let across = book_grid_phase_across(&books, "BTC-USD", &grid, 2).unwrap();
+    assert_eq!(across.separated_without.len(), books.len());
+    for out in 0..books.len() {
+        let mut rest = books.to_vec();
+        rest.remove(out);
+        let rerun = book_grid_phase_across(&rest, "BTC-USD", &grid, 2).unwrap();
+        assert_eq!(
+            across.separated_without[out],
+            rerun.separated_spacings.len()
+        );
+    }
+    // With two books, one left alone cannot be both kept and lost.
+    let across = book_grid_phase_across(&books[..2], "BTC-USD", &grid, 2).unwrap();
+    assert_eq!(across.separated_without, [0, 0]);
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());

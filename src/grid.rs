@@ -464,6 +464,10 @@ pub struct PhaseAcrossSpacing {
 /// spacing whose `side_margin` is positive: every spacing where each kept side
 /// is clearer than each lost one. It may be empty even when
 /// `widest_margin_spacing` is not, and need not be a run of neighbours.
+/// `separated_without[i]` is how many spacings would be listed there with book
+/// `i` left out. Unlike `held_without`, which can only rise above
+/// `held_spacings`, it can move either way: a book left out may have been the
+/// overlap, or the only miss, and with no miss there is nothing to separate.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -473,6 +477,7 @@ pub struct GridPhaseAcross {
     pub held_without: Vec<usize>,
     pub widest_margin_spacing: Option<f64>,
     pub separated_spacings: Vec<f64>,
+    pub separated_without: Vec<usize>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -662,6 +667,26 @@ pub fn book_grid_phase_across(
         .filter(|s| s.side_margin.is_some_and(|m| m > 0.0))
         .map(|s| s.every_s)
         .collect();
+    let separated_without = (0..books.len())
+        .map(|out| {
+            (0..every_grid.len())
+                .filter(|&i| {
+                    let sides = |kept: bool| {
+                        books
+                            .iter()
+                            .enumerate()
+                            .filter(move |(j, b)| *j != out && held(b, i) == kept)
+                            .map(|(_, b)| b.full.avg_queue_imbalance.abs())
+                    };
+                    let faintest_kept = sides(true).reduce(f64::min);
+                    let clearest_lost = sides(false).reduce(f64::max);
+                    faintest_kept
+                        .zip(clearest_lost)
+                        .is_some_and(|(kept, lost)| kept - lost > 0.0)
+                })
+                .count()
+        })
+        .collect();
     Ok(GridPhaseAcross {
         books,
         spacings,
@@ -670,5 +695,6 @@ pub fn book_grid_phase_across(
         held_without,
         widest_margin_spacing,
         separated_spacings,
+        separated_without,
     })
 }

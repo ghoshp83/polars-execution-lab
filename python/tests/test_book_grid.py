@@ -685,6 +685,23 @@ def test_separated_spacings_keep_grid_order_and_never_outnumber_the_grid():
     assert sep == [g for g in grid if g in sep]
 
 
+def test_separated_without_matches_the_sweep_rerun_with_each_book_removed():
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    grid = [0.5, 1.0, 2.0]
+    across = book_grid_phase_across(books, "BTC-USD", grid, 2)
+    assert len(across["separated_without"]) == len(books)
+    for out in range(len(books)):
+        rest = [*books[:out], *books[out + 1 :]]
+        rerun = book_grid_phase_across(rest, "BTC-USD", grid, 2)
+        assert across["separated_without"][out] == len(rerun["separated_spacings"])
+
+
+def test_separated_without_is_zero_when_one_book_is_left():
+    # One book left alone cannot be both kept and lost.
+    across = book_grid_phase_across([_book(), _steady_book()], "BTC-USD", [0.5, 1.0, 2.0], 2)
+    assert across["separated_without"] == [0, 0]
+
+
 @pytest.mark.parametrize(
     "books, grid, phases",
     [

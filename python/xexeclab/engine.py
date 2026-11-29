@@ -614,6 +614,11 @@ def book_grid_phase_across(
     def missed(b: dict, i: int) -> int:
         return b["spacings"][i]["phases_run"] - b["spacings"][i]["sign_kept_phases"]
 
+    def separated(rest: list[dict], i: int) -> bool:
+        kept = [abs(b["full"]["avg_queue_imbalance"]) for b in rest if held(b, i)]
+        lost = [abs(b["full"]["avg_queue_imbalance"]) for b in rest if not held(b, i)]
+        return bool(kept and lost) and min(kept) - max(lost) > 0
+
     spacings = []
     for i, s in enumerate(every_grid):
         # max() keeps the first of a tie, as the Rust strict-greater loop does.
@@ -747,6 +752,10 @@ def book_grid_phase_across(
         "widest_margin_spacing": _widest_margin_spacing(spacings),
         "separated_spacings": [
             s["every_s"] for s in spacings if s["side_margin"] is not None and s["side_margin"] > 0
+        ],
+        "separated_without": [
+            sum(1 for i in range(len(every_grid)) if separated([*runs[:out], *runs[out + 1 :]], i))
+            for out in range(len(runs))
         ],
     }
 
