@@ -627,14 +627,11 @@ fn separated_without_matches_the_sweep_rerun_with_each_book_removed() {
     let grid = [0.5, 1.0, 2.0];
     let across = book_grid_phase_across(&books, "BTC-USD", &grid, 2).unwrap();
     assert_eq!(across.separated_without.len(), books.len());
-    for out in 0..books.len() {
+    for (out, &separated) in across.separated_without.iter().enumerate() {
         let mut rest = books.to_vec();
         rest.remove(out);
         let rerun = book_grid_phase_across(&rest, "BTC-USD", &grid, 2).unwrap();
-        assert_eq!(
-            across.separated_without[out],
-            rerun.separated_spacings.len()
-        );
+        assert_eq!(separated, rerun.separated_spacings.len());
     }
     // With two books, one left alone cannot be both kept and lost.
     let across = book_grid_phase_across(&books[..2], "BTC-USD", &grid, 2).unwrap();
