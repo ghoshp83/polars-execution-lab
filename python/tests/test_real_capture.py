@@ -2265,3 +2265,87 @@ def test_leaving_out_day_seven_gains_a_held_spacing_and_loses_a_separated_one(
     rerun = book_grid_phase_across([*books[:2], *books[3:]], "BTC-USD", GRID, phases)
     assert rerun["separated_spacings"] == listed[1:]
     assert rerun["spacings"][0]["side_margin"] is None
+
+
+@pytest.fixture(scope="module")
+def day_thirty_two():
+    return [read_ticks(REAL / f"btc_usd_d32_{i}.ndjson") for i in range(1, 7)]
+
+
+TWENTY_EIGHT = [*TWENTY_SEVEN, "d32"]
+
+
+def test_day_thirty_two_is_a_monday_after_midnight_run_of_over_five_times_the_volume(
+    day_thirty_one, day_thirty_two
+):
+    """A thirty-second unbroken run, Monday just after midnight UTC and a day
+    after day thirty-one: 7,322 trades, under twice its 4,333, in over five
+    times its volume (106.71 BTC)."""
+    ids = [i for s in day_thirty_two for i in s["trade_id"].to_list()]
+    ts = [t for s in day_thirty_two for t in s["ts_ns"].to_list()]
+    assert len(ids) == 7322
+    assert len(ids) < 2 * sum(s.height for s in day_thirty_one)
+    assert ids == list(range(ids[0], ids[0] + len(ids)))
+    assert ts == sorted(ts)
+    last_day_thirty_one = max(t for s in day_thirty_one for t in s["ts_ns"].to_list())
+    assert 23 * 3600 * 1_000_000_000 < ts[0] - last_day_thirty_one < 24 * 3600 * 1_000_000_000
+    volume = 0.0
+    for s in day_thirty_two:
+        for size in s["size"].to_list():
+            volume += size
+    assert 106.7 < volume < 106.72
+    thirty_one = 0.0
+    for s in day_thirty_one:
+        for size in s["size"].to_list():
+            thirty_one += size
+    assert volume > 5.0 * thirty_one
+
+
+def test_a_twenty_eighth_book_never_flips_from_the_first_start_but_splits_at_ten_seconds():
+    """The twenty-eighth book (-0.454) never flips from the first start, yet at
+    10 s it loses its side from one start in four and two in ten: a sweep from
+    one start would call it held everywhere."""
+    book = read_book(REAL / "btc_usd_d32_book_full.ndjson")
+    sweep = book_grid_sweep(book, "BTC-USD", GRID)
+    assert sweep["full"]["snapshots"] == 411
+    assert -0.46 < sweep["full"]["avg_queue_imbalance"] < -0.45
+    assert sweep["sign_flips"] == 0
+    for phases, kept_at_ten in ((4, 3), (10, 8)):
+        phase = book_grid_phase(book, "BTC-USD", GRID, phases)
+        kept = [s["sign_kept_phases"] for s in phase["spacings"]]
+        assert kept == [*[phases] * 5, kept_at_ten]
+        assert phase["spacings"][5]["first_phase_kept"]
+
+    twenty_eight = book_grid_across(_full_rate_books(TWENTY_EIGHT), "BTC-USD", GRID)
+    assert twenty_eight["held_spacings"] == 1
+    assert twenty_eight["held_without"] == [1, 1, 3, *[1] * 25]
+
+
+@pytest.mark.parametrize(
+    "phases, listed, throughout, clearest_lost",
+    [(10, [0.25, 5.0], [5.0], 15), (4, [0.25], [], 27)],
+)
+def test_only_five_seconds_at_ten_starts_stays_separated_whichever_book_is_left_out(
+    phases, listed, throughout, clearest_lost
+):
+    """At ten starts only 5 s stays separated whichever book is left out; at
+    four nothing does, as 0.25 s rests on day seven and 5 s is not separated at
+    all. So 5 s survives any one book but not the number of starts. Day
+    thirty-two changes neither list, but at four starts it is the clearest side
+    lost at 10 s."""
+    books = _full_rate_books(TWENTY_EIGHT)
+    full = book_grid_phase_across(books, "BTC-USD", GRID, phases)
+    assert full["separated_spacings"] == listed
+    assert full["separated_throughout"] == throughout
+    # The one book lost at 0.25 s, and the two at the edges of 5 s's margin at
+    # ten starts (day five, clearest lost, and day twenty-seven, faintest kept),
+    # each left out of a rerun.
+    for out in (0, 2, 22):
+        rest = [*books[:out], *books[out + 1 :]]
+        rerun = book_grid_phase_across(rest, "BTC-USD", GRID, phases)["separated_spacings"]
+        assert all(s in rerun for s in throughout)
+        assert (0.25 in rerun) == (out != 2)
+    before = book_grid_phase_across(books[:27], "BTC-USD", GRID, phases)
+    assert before["separated_spacings"] == listed
+    assert before["separated_throughout"] == throughout
+    assert full["spacings"][5]["strongest_missed_book"] == clearest_lost

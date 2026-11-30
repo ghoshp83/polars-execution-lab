@@ -2854,3 +2854,104 @@ fn leaving_out_day_seven_gains_a_held_spacing_and_loses_a_separated_one() {
         assert_eq!(rerun.spacings[0].side_margin, None);
     }
 }
+
+fn day_thirty_two() -> Vec<Vec<Tick>> {
+    (1..=6)
+        .map(|i| {
+            read_ticks(format!("data/real/btc_usd_d32_{i}.ndjson")).expect("real session must load")
+        })
+        .collect()
+}
+
+/// A thirty-second unbroken run, Monday just after midnight UTC and a day after
+/// day thirty-one: 7,322 trades, under twice its 4,333, in over five times its
+/// volume (106.71 BTC).
+#[test]
+fn day_thirty_two_is_a_monday_after_midnight_run_of_over_five_times_the_volume() {
+    let day_thirty_one = day_thirty_one();
+    let day_thirty_two = day_thirty_two();
+    let ticks: Vec<&Tick> = day_thirty_two.iter().flatten().collect();
+    assert_eq!(ticks.len(), 7322);
+    assert!(ticks.len() < 2 * day_thirty_one.iter().flatten().count());
+    for pair in ticks.windows(2) {
+        assert_eq!(pair[1].trade_id, pair[0].trade_id + 1);
+        assert!(pair[1].ts_ns >= pair[0].ts_ns);
+    }
+    let last_day_thirty_one = day_thirty_one
+        .iter()
+        .flatten()
+        .map(|t| t.ts_ns)
+        .max()
+        .unwrap();
+    let gap = ticks[0].ts_ns - last_day_thirty_one;
+    assert!(gap > 23 * 3600 * 1_000_000_000 && gap < 24 * 3600 * 1_000_000_000);
+    let volume: f64 = ticks.iter().map(|t| t.size).sum();
+    assert!(volume > 106.7 && volume < 106.72);
+    let thirty_one: f64 = day_thirty_one.iter().flatten().map(|t| t.size).sum();
+    assert!(volume > 5.0 * thirty_one);
+}
+
+const TWENTY_EIGHT: [&str; 28] = [
+    "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15", "d16", "d17", "d18",
+    "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26", "d27", "d28", "d29", "d30", "d31",
+    "d32",
+];
+
+/// The twenty-eighth book (-0.454) never flips from the first start, yet at
+/// 10 s it loses its side from one start in four and two in ten: a sweep from
+/// one start would call it held everywhere.
+#[test]
+fn a_twenty_eighth_book_never_flips_from_the_first_start_but_splits_at_ten_seconds() {
+    let book = read_book("data/real/btc_usd_d32_book_full.ndjson").unwrap();
+    let sweep = book_grid_sweep(&book, "BTC-USD", &GRID).unwrap();
+    assert_eq!(sweep.full.snapshots, 411);
+    assert!(sweep.full.avg_queue_imbalance > -0.46 && sweep.full.avg_queue_imbalance < -0.45);
+    assert_eq!(sweep.sign_flips, 0);
+    for (phases, kept_at_ten) in [(4, 3), (10, 8)] {
+        let phase = book_grid_phase(&book, "BTC-USD", &GRID, phases).unwrap();
+        let kept: Vec<usize> = phase.spacings.iter().map(|s| s.sign_kept_phases).collect();
+        assert_eq!(kept, [phases, phases, phases, phases, phases, kept_at_ten]);
+        assert!(phase.spacings[5].first_phase_kept);
+    }
+
+    let twenty_eight = book_grid_across(&full_rate_books(&TWENTY_EIGHT), "BTC-USD", &GRID).unwrap();
+    assert_eq!(twenty_eight.held_spacings, 1);
+    let mut without = vec![1; 28];
+    without[2] = 3;
+    assert_eq!(twenty_eight.held_without, without);
+}
+
+/// At ten starts only 5 s stays separated whichever book is left out; at four
+/// nothing does, as 0.25 s rests on day seven and 5 s is not separated at all.
+/// So 5 s survives any one book but not the number of starts. Day thirty-two
+/// changes neither list, but at four starts it is the clearest side lost at
+/// 10 s.
+#[test]
+fn only_five_seconds_at_ten_starts_stays_separated_whichever_book_is_left_out() {
+    let books = full_rate_books(&TWENTY_EIGHT);
+    for (phases, listed, throughout) in [
+        (10, vec![0.25, 5.0], vec![5.0]),
+        (4, vec![0.25], Vec::<f64>::new()),
+    ] {
+        let all = book_grid_phase_across(&books, "BTC-USD", &GRID, phases).unwrap();
+        assert_eq!(all.separated_spacings, listed);
+        assert_eq!(all.separated_throughout, throughout);
+        // The one book lost at 0.25 s, and the two at the edges of 5 s's margin
+        // at ten starts (day five, clearest lost, and day twenty-seven, faintest
+        // kept), each left out of a rerun.
+        for out in [0, 2, 22] {
+            let mut rest = books.clone();
+            rest.remove(out);
+            let rerun = book_grid_phase_across(&rest, "BTC-USD", &GRID, phases).unwrap();
+            for s in &throughout {
+                assert!(rerun.separated_spacings.contains(s));
+            }
+            assert_eq!(rerun.separated_spacings.contains(&0.25), out != 2);
+        }
+        let before = book_grid_phase_across(&books[..27], "BTC-USD", &GRID, phases).unwrap();
+        assert_eq!(before.separated_spacings, listed);
+        assert_eq!(before.separated_throughout, throughout);
+        let clearest_lost = all.spacings[5].strongest_missed_book;
+        assert_eq!(clearest_lost, Some(if phases == 4 { 27 } else { 15 }));
+    }
+}
