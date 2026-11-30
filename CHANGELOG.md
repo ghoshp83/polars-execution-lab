@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.74.0] - 2026-11-30
+
+### Added
+- **`separated_throughout`** on `book-grid-phase-across` (Rust and Python): the
+  spacings in `separated_spacings` that stay there whichever one book is left
+  out. These are the separated spacings with at least two books held and at
+  least two not.
+- **A thirty-second recorded day**, `data/real/btc_usd_d32_{1..6}`: Monday
+  00:21:40-00:31:40 UTC, with 7,322 trades and 106.71 BTC.
+- **A twenty-eighth full-rate book**, `data/real/btc_usd_d32_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 411 snapshots; 82 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- With ten starts, 5 s is the only spacing that stays separated whichever book
+  is left out. With four starts none does, and 5 s is not separated at all.
+- Day thirty-two (queue -0.454) never flips from the first start, but at 10 s it
+  loses its side from one start in four and two in ten. It changes neither list
+  of separated spacings. With four starts it is the clearest side lost at 10 s,
+  where the margin goes from -0.354 to -0.365.
+
 ## [0.73.0] - 2026-11-29
 
 ### Added
