@@ -703,6 +703,27 @@ def test_separated_without_is_zero_when_one_book_is_left():
 
 
 @pytest.mark.parametrize(
+    "mixed, steady, expected",
+    [(2, 2, [2.0]), (1, 2, []), (2, 1, [])],
+)
+def test_separated_throughout_needs_two_kept_and_two_lost_books(mixed, steady, expected):
+    # At two seconds the mixed book is lost (side 0.1) and the steady one kept
+    # (0.5), so every mix of them is separated there. Only with two of each does
+    # it stay separated whichever book is left out.
+    books = [_book()] * mixed + [_steady_book()] * steady
+    grid = [1.0, 2.0]
+    across = book_grid_phase_across(books, "BTC-USD", grid, 2)
+    assert across["separated_spacings"] == [2.0]
+    assert across["separated_throughout"] == expected
+    # Checked against the sweep rerun with each book removed.
+    survivors = across["separated_spacings"]
+    for out in range(len(books)):
+        rerun = book_grid_phase_across([*books[:out], *books[out + 1 :]], "BTC-USD", grid, 2)
+        survivors = [s for s in survivors if s in rerun["separated_spacings"]]
+    assert across["separated_throughout"] == survivors
+
+
+@pytest.mark.parametrize(
     "books, grid, phases",
     [
         (1, [1.0], 2),

@@ -468,6 +468,11 @@ pub struct PhaseAcrossSpacing {
 /// `i` left out. Unlike `held_without`, which can only rise above
 /// `held_spacings`, it can move either way: a book left out may have been the
 /// overlap, or the only miss, and with no miss there is nothing to separate.
+/// `separated_throughout` lists the spacings in `separated_spacings` that stay
+/// there whichever one book is left out, which a count cannot show: one spacing
+/// may go as another comes. Leaving a book out never narrows a positive margin,
+/// so these are the separated spacings with two or more books held and two or
+/// more not.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -478,6 +483,7 @@ pub struct GridPhaseAcross {
     pub widest_margin_spacing: Option<f64>,
     pub separated_spacings: Vec<f64>,
     pub separated_without: Vec<usize>,
+    pub separated_throughout: Vec<f64>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -687,6 +693,12 @@ pub fn book_grid_phase_across(
                 .count()
         })
         .collect();
+    let separated_throughout = spacings
+        .iter()
+        .filter(|s| s.side_margin.is_some_and(|m| m > 0.0))
+        .filter(|s| s.held_books >= 2 && books.len() - s.held_books >= 2)
+        .map(|s| s.every_s)
+        .collect();
     Ok(GridPhaseAcross {
         books,
         spacings,
@@ -696,5 +708,6 @@ pub fn book_grid_phase_across(
         widest_margin_spacing,
         separated_spacings,
         separated_without,
+        separated_throughout,
     })
 }

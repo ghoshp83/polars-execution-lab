@@ -757,6 +757,14 @@ def book_grid_phase_across(
             sum(1 for i in range(len(every_grid)) if separated([*runs[:out], *runs[out + 1 :]], i))
             for out in range(len(runs))
         ],
+        "separated_throughout": [
+            s["every_s"]
+            for s in spacings
+            if s["side_margin"] is not None
+            and s["side_margin"] > 0
+            and s["held_books"] >= 2
+            and len(runs) - s["held_books"] >= 2
+        ],
     }
 
 

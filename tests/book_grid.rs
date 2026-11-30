@@ -639,6 +639,35 @@ fn separated_without_matches_the_sweep_rerun_with_each_book_removed() {
 }
 
 #[test]
+fn separated_throughout_needs_two_kept_and_two_lost_books() {
+    // At two seconds `book()` is lost (side 0.1) and `steady_book()` kept (0.5),
+    // so every mix of them is separated there. Only with two of each does it
+    // stay separated whichever book is left out.
+    let grid = [1.0, 2.0];
+    for (books, expected) in [
+        (
+            vec![book(), book(), steady_book(), steady_book()],
+            vec![2.0],
+        ),
+        (vec![book(), steady_book(), steady_book()], vec![]),
+        (vec![book(), book(), steady_book()], vec![]),
+    ] {
+        let across = book_grid_phase_across(&books, "BTC-USD", &grid, 2).unwrap();
+        assert_eq!(across.separated_spacings, [2.0]);
+        assert_eq!(across.separated_throughout, expected);
+        // Checked against the sweep rerun with each book removed.
+        let mut survivors = across.separated_spacings.clone();
+        for out in 0..books.len() {
+            let mut rest = books.clone();
+            rest.remove(out);
+            let rerun = book_grid_phase_across(&rest, "BTC-USD", &grid, 2).unwrap();
+            survivors.retain(|s| rerun.separated_spacings.contains(s));
+        }
+        assert_eq!(across.separated_throughout, survivors);
+    }
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());
