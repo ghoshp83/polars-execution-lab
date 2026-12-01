@@ -4,6 +4,36 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.75.0] - 2026-12-01
+
+### Added
+- **`separated_only_without`** on each `book-grid-phase-across` spacing (Rust
+  and Python): the books any one of which, left out, would separate a spacing
+  that is not separated. They are alternatives, not a set to leave out
+  together. It is empty where the spacing is already separated, where
+  `side_margin` is null, and where no single book is the whole overlap.
+- **A thirty-third recorded day**, `data/real/btc_usd_d33_{1..6}`: Tuesday
+  10:18:00-10:28:00 UTC, with 4,561 trades and 25.36 BTC.
+- **A twenty-ninth full-rate book**, `data/real/btc_usd_d33_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 456 snapshots; 45 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Changed
+- The READMEs now limit 0.74.0's result, that 5 s stays separated at ten starts
+  whichever book is left out, to the twenty-eight books it was measured on. It
+  does not hold on twenty-nine. The field is unchanged: it only ever covered
+  leaving books out, not adding one.
+
+### Notes
+- Day thirty-three (queue -0.273) loses its side at 5 s from two starts in ten.
+  Its side is clearer than day twenty-seven's, which is kept, so the 5 s margin
+  at ten starts goes from +0.077 to -0.027. Only 0.25 s is still separated,
+  `separated_throughout` is empty, and the widest margin moves from 5 s to
+  0.25 s, as at four starts.
+- At ten starts, leaving out day twenty-seven alone would separate 2 s or 5 s.
+  So would day five at 2 s and day thirty-three at 5 s. At four starts it is
+  day sixteen at 1 s. At 10 s no single book is enough.
+
 ## [0.74.0] - 2026-11-30
 
 ### Added
