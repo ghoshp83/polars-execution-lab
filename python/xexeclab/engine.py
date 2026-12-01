@@ -614,7 +614,8 @@ def book_grid_phase_across(
     def missed(b: dict, i: int) -> int:
         return b["spacings"][i]["phases_run"] - b["spacings"][i]["sign_kept_phases"]
 
-    def separated(rest: list[dict], i: int) -> bool:
+    def separated_leaving(out: int, i: int) -> bool:
+        rest = [*runs[:out], *runs[out + 1 :]]
         kept = [abs(b["full"]["avg_queue_imbalance"]) for b in rest if held(b, i)]
         lost = [abs(b["full"]["avg_queue_imbalance"]) for b in rest if not held(b, i)]
         return bool(kept and lost) and min(kept) - max(lost) > 0
@@ -667,6 +668,12 @@ def book_grid_phase_across(
                 > abs(runs[strongest_held_book]["full"]["avg_queue_imbalance"])
             ):
                 strongest_held_book = j
+        side_margin = (
+            None
+            if faintest_side_held is None or strongest_missed_book is None
+            else faintest_side_held
+            - abs(runs[strongest_missed_book]["full"]["avg_queue_imbalance"])
+        )
         spacings.append(
             {
                 "every_s": s,
@@ -728,10 +735,12 @@ def book_grid_phase_across(
                 ),
                 "faintest_missed_book": faintest_missed_book,
                 "strongest_held_book": strongest_held_book,
-                "side_margin": None
-                if faintest_side_held is None or strongest_missed_book is None
-                else faintest_side_held
-                - abs(runs[strongest_missed_book]["full"]["avg_queue_imbalance"]),
+                "side_margin": side_margin,
+                "separated_only_without": [
+                    out
+                    for out in range(len(runs))
+                    if side_margin is not None and side_margin <= 0 and separated_leaving(out, i)
+                ],
             }
         )
     return {
@@ -754,7 +763,7 @@ def book_grid_phase_across(
             s["every_s"] for s in spacings if s["side_margin"] is not None and s["side_margin"] > 0
         ],
         "separated_without": [
-            sum(1 for i in range(len(every_grid)) if separated([*runs[:out], *runs[out + 1 :]], i))
+            sum(1 for i in range(len(every_grid)) if separated_leaving(out, i))
             for out in range(len(runs))
         ],
         "separated_throughout": [

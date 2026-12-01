@@ -723,6 +723,54 @@ def test_separated_throughout_needs_two_kept_and_two_lost_books(mixed, steady, e
     assert across["separated_throughout"] == survivors
 
 
+def _resized(df: pl.DataFrame, size: float) -> pl.DataFrame:
+    """The book with its heavy size of 3 replaced, which moves how clear its
+    side is and not when it flips."""
+    heavy = pl.when(pl.col("size") == 3.0).then(size).otherwise(pl.col("size"))
+    return df.with_columns(heavy.alias("size"))
+
+
+@pytest.mark.parametrize(
+    "names, expected",
+    [
+        # Either end of the overlap is enough on its own.
+        (["lost", "clear_lost", "faint_kept", "kept"], [1, 2]),
+        # No second kept book: only the lost end can go.
+        (["lost", "clear_lost", "faint_kept"], [1]),
+        # No second lost book: only the kept end can go.
+        (["clear_lost", "faint_kept", "kept"], [1]),
+        # Two books at each end: no single one is the whole overlap.
+        (["lost", "clear_lost", "clear_lost", "faint_kept", "faint_kept", "kept"], []),
+        # One kept and one lost: leaving either out leaves no margin.
+        (["clear_lost", "faint_kept"], []),
+        # Already separated, so nothing has to be left out.
+        (["lost", "lost", "kept", "kept"], []),
+    ],
+)
+def test_separated_only_without_names_each_book_that_alone_is_the_overlap(names, expected):
+    # At two seconds the sides lost are 0.1 and 0.16, those kept 0.12 and 0.5.
+    made = {
+        "lost": _book(),
+        "clear_lost": _resized(_book(), 9.0),
+        "faint_kept": _resized(_steady_book(), 1.28),
+        "kept": _steady_book(),
+    }
+    books = [made[n] for n in names]
+    grid = [1.0, 2.0]
+    across = book_grid_phase_across(books, "BTC-USD", grid, 2)
+    one, two = across["spacings"]
+    # Every book is kept at one second: no margin, so nothing to separate.
+    assert one["side_margin"] is None
+    assert one["separated_only_without"] == []
+    assert two["separated_only_without"] == expected
+    if len(books) > 2 and not across["separated_spacings"]:
+        # Checked against the sweep rerun with each book removed.
+        for out in range(len(books)):
+            rest = [*books[:out], *books[out + 1 :]]
+            rerun = book_grid_phase_across(rest, "BTC-USD", grid, 2)
+            assert (rerun["separated_spacings"] == [2.0]) == (out in expected)
+
+
 @pytest.mark.parametrize(
     "books, grid, phases",
     [

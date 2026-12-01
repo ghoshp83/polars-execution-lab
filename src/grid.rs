@@ -422,6 +422,10 @@ pub fn book_grid_phase(
 ///   above zero, side strength alone separates them and by how much; at or
 ///   below zero, how deep the overlap runs. `None` (null) unless some book is
 ///   held and some book misses a start.
+/// - `separated_only_without` -- the books any one of which, left out, would
+///   make `side_margin` positive where it is not. Two of them are alternatives,
+///   not a pair. Empty where the spacing is already separated, where
+///   `side_margin` is `None`, and where no single book is the whole overlap.
 #[derive(Debug, Serialize)]
 pub struct PhaseAcrossSpacing {
     pub every_s: f64,
@@ -449,6 +453,7 @@ pub struct PhaseAcrossSpacing {
     pub faintest_missed_book: Option<usize>,
     pub strongest_held_book: Option<usize>,
     pub side_margin: Option<f64>,
+    pub separated_only_without: Vec<usize>,
 }
 
 /// [`book_grid_phase`] on each book (two or more), then read per spacing.
@@ -521,6 +526,21 @@ pub fn book_grid_phase_across(
     let held = |b: &GridPhase, i: usize| b.spacings[i].sign_kept_phases == b.spacings[i].phases_run;
     let missed =
         |b: &GridPhase, i: usize| b.spacings[i].phases_run - b.spacings[i].sign_kept_phases;
+    // Whether spacing `i` is separated with book `out` left out.
+    let separated_leaving = |out: usize, i: usize| {
+        let sides = |kept: bool| {
+            books
+                .iter()
+                .enumerate()
+                .filter(move |(j, b)| *j != out && held(b, i) == kept)
+                .map(|(_, b)| b.full.avg_queue_imbalance.abs())
+        };
+        let faintest_kept = sides(true).reduce(f64::min);
+        let clearest_lost = sides(false).reduce(f64::max);
+        faintest_kept
+            .zip(clearest_lost)
+            .is_some_and(|(kept, lost)| kept - lost > 0.0)
+    };
     let spacings: Vec<PhaseAcrossSpacing> = (0..every_grid.len())
         .map(|i| {
             // First book with the most misses: strictly greater only, since
@@ -570,10 +590,16 @@ pub fn book_grid_phase_across(
                     strongest_held_book = Some(j);
                 }
             }
+            let side_margin = faintest_side_held
+                .zip(strongest_missed_book)
+                .map(|(faintest, k)| faintest - side(k));
             PhaseAcrossSpacing {
-                side_margin: faintest_side_held
-                    .zip(strongest_missed_book)
-                    .map(|(faintest, k)| faintest - side(k)),
+                side_margin,
+                separated_only_without: (0..books.len())
+                    .filter(|&out| {
+                        side_margin.is_some_and(|m| m <= 0.0) && separated_leaving(out, i)
+                    })
+                    .collect(),
                 strongest_held_book,
                 faintest_missed_book,
                 strongest_side_held: books
@@ -676,20 +702,7 @@ pub fn book_grid_phase_across(
     let separated_without = (0..books.len())
         .map(|out| {
             (0..every_grid.len())
-                .filter(|&i| {
-                    let sides = |kept: bool| {
-                        books
-                            .iter()
-                            .enumerate()
-                            .filter(move |(j, b)| *j != out && held(b, i) == kept)
-                            .map(|(_, b)| b.full.avg_queue_imbalance.abs())
-                    };
-                    let faintest_kept = sides(true).reduce(f64::min);
-                    let clearest_lost = sides(false).reduce(f64::max);
-                    faintest_kept
-                        .zip(clearest_lost)
-                        .is_some_and(|(kept, lost)| kept - lost > 0.0)
-                })
+                .filter(|&i| separated_leaving(out, i))
                 .count()
         })
         .collect();

@@ -667,6 +667,72 @@ fn separated_throughout_needs_two_kept_and_two_lost_books() {
     }
 }
 
+/// `book()` with a clearer side: 0.16 at full rate, still lost at two seconds.
+fn clearer_lost_book() -> Vec<BookLevel> {
+    let mut rows = book();
+    for r in rows.iter_mut().filter(|r| r.size == 3.0) {
+        r.size = 9.0;
+    }
+    rows
+}
+
+/// `steady_book()` with a side of 0.12: between the two lost books' sides.
+fn fainter_kept_book() -> Vec<BookLevel> {
+    let mut rows = steady_book();
+    for r in rows.iter_mut().filter(|r| r.size == 3.0) {
+        r.size = 1.28;
+    }
+    rows
+}
+
+#[test]
+fn separated_only_without_names_each_book_that_alone_is_the_overlap() {
+    // At two seconds the sides lost are 0.1 and 0.16, those kept 0.12 and 0.5.
+    let (lost, clear_lost) = (book(), clearer_lost_book());
+    let (faint_kept, kept) = (fainter_kept_book(), steady_book());
+    let grid = [1.0, 2.0];
+    for (books, expected) in [
+        // Either end of the overlap is enough on its own.
+        (vec![&lost, &clear_lost, &faint_kept, &kept], vec![1, 2]),
+        // No second kept book: only the lost end can go.
+        (vec![&lost, &clear_lost, &faint_kept], vec![1]),
+        // No second lost book: only the kept end can go.
+        (vec![&clear_lost, &faint_kept, &kept], vec![1]),
+        // Two books at each end: no single one is the whole overlap.
+        (
+            vec![
+                &lost,
+                &clear_lost,
+                &clear_lost,
+                &faint_kept,
+                &faint_kept,
+                &kept,
+            ],
+            vec![],
+        ),
+        // One kept and one lost: leaving either out leaves no margin.
+        (vec![&clear_lost, &faint_kept], vec![]),
+        // Already separated, so nothing has to be left out.
+        (vec![&lost, &lost, &kept, &kept], vec![]),
+    ] {
+        let books: Vec<Vec<BookLevel>> = books.into_iter().cloned().collect();
+        let across = book_grid_phase_across(&books, "BTC-USD", &grid, 2).unwrap();
+        // Every book is kept at one second: no margin, so nothing to separate.
+        assert_eq!(across.spacings[0].side_margin, None);
+        assert!(across.spacings[0].separated_only_without.is_empty());
+        assert_eq!(across.spacings[1].separated_only_without, expected);
+        if books.len() > 2 && across.separated_spacings.is_empty() {
+            // Checked against the sweep rerun with each book removed.
+            for out in 0..books.len() {
+                let mut rest = books.clone();
+                rest.remove(out);
+                let rerun = book_grid_phase_across(&rest, "BTC-USD", &grid, 2).unwrap();
+                assert_eq!(rerun.separated_spacings == [2.0], expected.contains(&out));
+            }
+        }
+    }
+}
+
 #[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
