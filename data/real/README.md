@@ -1,6 +1,6 @@
 # Recorded sessions
 
-Thirty-two runs of BTC-USD trades from Coinbase's public `matches` feed, each cut
+Thirty-three runs of BTC-USD trades from Coinbase's public `matches` feed, each cut
 into six consecutive 100-second sessions, taken with `xexeclab ingest`: a
 weekday morning, a weekday afternoon thirty-one hours later, a Saturday
 morning, the Sunday morning after it, the Monday, Tuesday, Wednesday and
@@ -11,8 +11,8 @@ that, the Tuesday morning after it, the Wednesday morning after that, the
 Thursday morning after that, the Friday morning after that, the Monday morning after that, the Tuesday evening after it, the Wednesday early afternoon after that, the Thursday lunchtime after it, the Friday morning after that, the Monday morning after it, the Tuesday lunchtime after that, the Wednesday late afternoon after
 that, the Thursday just after midnight UTC after it, the
 Friday just after midnight a day later, the Saturday just after
-midnight after that, the Sunday just after midnight after it, and the
-Monday just after midnight after that.
+midnight after that, the Sunday just after midnight after it, the
+Monday just after midnight after that, and the Tuesday morning after it.
 
 **Day one** — 2026-10-13, 08:16:50 to 08:26:50 UTC:
 
@@ -476,6 +476,21 @@ trades than day thirty in under four fifths of its volume, a day later.
 Trade ids 1151571059 to 1151578380: 7,322 trades, 106.71 BTC. That is under
 twice day thirty-one's trades in over five times its volume, a day later.
 
+**Day thirty-three** — 2026-12-01 (a Tuesday morning), 10:18:00 to 10:28:00 UTC:
+
+| File | Trades | Volume (BTC) |
+|---|---|---|
+| `btc_usd_d33_1.ndjson` | 789 | 4.034403 |
+| `btc_usd_d33_2.ndjson` | 994 | 7.231417 |
+| `btc_usd_d33_3.ndjson` | 850 | 5.903729 |
+| `btc_usd_d33_4.ndjson` | 730 | 2.884121 |
+| `btc_usd_d33_5.ndjson` | 612 | 2.060897 |
+| `btc_usd_d33_6.ndjson` | 586 | 3.242319 |
+
+Trade ids 1153150516 to 1153155076: 4,561 trades, 25.36 BTC. That is under two
+thirds of day thirty-two's trades in under a quarter of its volume, a day and a
+half later.
+
 **Quotes** — `btc_usd_d2_1_quotes.ndjson` is the top of the book from
 Coinbase's `ticker` channel, taken by `xexeclab ingest-quotes` alongside the
 day-two trades and cut to the first day-two session: 776 quotes. The ticker
@@ -772,9 +787,19 @@ only book lost at 0.25 s, that spacing is no longer separated, which leaves
 day-thirty-two capture: 411 snapshots, 41,100 rows, 82 unchanged updates not
 written. It leans to the ask (-0.454) and never flips from the first start, but
 at 10 s it loses its side from one start in four and two in ten. The separated
-spacings are the same with or without it. With ten starts, 5 s is the only one
-that stays separated whichever book is left out (`separated_throughout`); with
-four there is none.
+spacings are the same with or without it. On the books up to that day, with ten
+starts, 5 s is the only one that stays separated whichever book is left out
+(`separated_throughout`); with four there is none.
+
+`btc_usd_d33_book_full.ndjson` is the same thirty seconds at the start of the
+day-thirty-three capture: 456 snapshots, 45,600 rows, 45 unchanged updates not
+written. It leans to the ask (-0.273) and flips once from the first start, at
+10 s. At 5 s it loses its side from one start in four and two in ten, and that
+ends the separation at 5 s with ten starts. Only 0.25 s is still separated, with
+ten starts and with four, and neither list has a spacing that stays separated
+whichever book is left out. With ten starts, leaving out day twenty-seven or
+day thirty-three would separate 5 s again (`separated_only_without`). Each
+paragraph above counts only the books up to its own day.
 
 Each session file is 100 seconds, cut on a 10-second boundary, so every session
 has the same ten 10-second buckets. Within each run the trade ids are
@@ -799,16 +824,16 @@ Two things were done to the day-one capture, and one to each of the others:
 ## What these are, and are not
 
 They are real trades, which the hand-written `data/sample_*.ndjson` captures are
-not. They are also three hundred and twenty minutes of one product: seventeen weekday mornings, six
+not. They are also three hundred and thirty minutes of one product: eighteen weekday mornings, six
 weekday afternoons, two weekday evenings, three weekdays, a Saturday and a Sunday just after midnight, a Saturday morning and a Sunday morning. A "session" here is
 a 100-second slice, not a trading day, and the six in each run are neighbours
-in time, so they are far from independent. Thirty-two days is enough to show that a
+in time, so they are far from independent. Thirty-three days is enough to show that a
 result on one does not have to hold on another. It is not enough to say which
-one is typical, and the thirty-two traded volumes run over a hundred times apart. The ten-level book is one 100-second
+one is typical, and the thirty-three traded volumes run over a hundred times apart. The ten-level book is one 100-second
 stretch, so it says how shallow the touch was that morning, not how deep the
 market is. The deep book is fifty levels sampled every five seconds over ten
 minutes of a Sunday: deep enough that the sizes here fill, too sparse to see
 what happens between two snapshots. The full-rate book shows what happens
-between them, but only for thirty seconds on each of twenty-eight days. Use them to see how the
+between them, but only for thirty seconds on each of twenty-nine days. Use them to see how the
 commands behave on real prices and sizes; do not read a result on them as a
 property of the strategy.
