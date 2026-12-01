@@ -2349,3 +2349,88 @@ def test_only_five_seconds_at_ten_starts_stays_separated_whichever_book_is_left_
     assert before["separated_spacings"] == listed
     assert before["separated_throughout"] == throughout
     assert full["spacings"][5]["strongest_missed_book"] == clearest_lost
+
+
+@pytest.fixture(scope="module")
+def day_thirty_three():
+    return [read_ticks(REAL / f"btc_usd_d33_{i}.ndjson") for i in range(1, 7)]
+
+
+TWENTY_NINE = [*TWENTY_EIGHT, "d33"]
+
+
+def test_day_thirty_three_is_a_tuesday_morning_run_of_under_a_quarter_of_the_volume(
+    day_thirty_two, day_thirty_three
+):
+    """A thirty-third unbroken run, a Tuesday morning a day and a half after day
+    thirty-two: 4,561 trades, under two thirds of its 7,322, in under a quarter
+    of its volume (25.36 BTC)."""
+    ids = [i for s in day_thirty_three for i in s["trade_id"].to_list()]
+    ts = [t for s in day_thirty_three for t in s["ts_ns"].to_list()]
+    assert len(ids) == 4561
+    assert 3 * len(ids) < 2 * sum(s.height for s in day_thirty_two)
+    assert ids == list(range(ids[0], ids[0] + len(ids)))
+    assert ts == sorted(ts)
+    last_day_thirty_two = max(t for s in day_thirty_two for t in s["ts_ns"].to_list())
+    assert 33 * 3600 * 1_000_000_000 < ts[0] - last_day_thirty_two < 34 * 3600 * 1_000_000_000
+    volume = 0.0
+    for s in day_thirty_three:
+        for size in s["size"].to_list():
+            volume += size
+    assert 25.35 < volume < 25.37
+    thirty_two = 0.0
+    for s in day_thirty_two:
+        for size in s["size"].to_list():
+            thirty_two += size
+    assert volume < 0.25 * thirty_two
+
+
+def test_a_twenty_ninth_book_flips_at_ten_seconds_and_splits_at_five():
+    """The twenty-ninth book (-0.273) flips once from the first start, at 10 s.
+    At 5 s the first start keeps its side and other starts lose it."""
+    book = read_book(REAL / "btc_usd_d33_book_full.ndjson")
+    sweep = book_grid_sweep(book, "BTC-USD", GRID)
+    assert sweep["full"]["snapshots"] == 456
+    assert -0.28 < sweep["full"]["avg_queue_imbalance"] < -0.27
+    assert sweep["sign_flips"] == 1
+    assert not sweep["rows"][5]["queue_sign_kept"]
+    for phases, kept_wide in ((4, [3, 3]), (10, [8, 7])):
+        phase = book_grid_phase(book, "BTC-USD", GRID, phases)
+        kept = [s["sign_kept_phases"] for s in phase["spacings"]]
+        assert kept == [*[phases] * 4, *kept_wide]
+        assert phase["spacings"][4]["first_phase_kept"]
+
+    twenty_nine = book_grid_across(_full_rate_books(TWENTY_NINE), "BTC-USD", GRID)
+    assert twenty_nine["held_spacings"] == 1
+    assert twenty_nine["held_without"] == [1, 1, 3, *[1] * 26]
+
+
+@pytest.mark.parametrize(
+    "phases, listed, throughout, before_without, after_without",
+    [
+        (10, [0.25, 5.0], [5.0], [[], [0, 22], []], [[], [0, 22], [22, 28]]),
+        (4, [0.25], [], [[11], [], [9]], [[11], [], []]),
+    ],
+)
+def test_a_twenty_ninth_book_ends_the_separation_that_survived_leaving_any_one_out(
+    phases, listed, throughout, before_without, after_without
+):
+    """5 s at ten starts stayed separated whichever of twenty-eight books was
+    left out, and one more book ends it: leaving books out says nothing about
+    adding one. Day thirty-three is lost there with a side clearer than day
+    twenty-seven's, which is kept, so leaving out either one separates it
+    again."""
+    books = _full_rate_books(TWENTY_NINE)
+    before = book_grid_phase_across(books[:28], "BTC-USD", GRID, phases)
+    assert before["separated_spacings"] == listed
+    assert before["separated_throughout"] == throughout
+    after = book_grid_phase_across(books, "BTC-USD", GRID, phases)
+    assert after["separated_spacings"] == [0.25]
+    assert after["separated_throughout"] == []
+    assert after["widest_margin_spacing"] == 0.25
+    for across, at_one_two_five in ((before, before_without), (after, after_without)):
+        got = [s["separated_only_without"] for s in across["spacings"][2:5]]
+        assert got == at_one_two_five
+        # At 10 s no single book is the whole overlap.
+        assert across["spacings"][5]["side_margin"] < 0
+        assert across["spacings"][5]["separated_only_without"] == []
