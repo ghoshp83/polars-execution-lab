@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.76.0] - 2026-12-02
+
+### Added
+- **`overlap_books`** on each `book-grid-phase-across` spacing (Rust and
+  Python): where `side_margin` is not positive, the books inside the overlap,
+  in book order. A kept book is inside when its side is no clearer than the
+  clearest lost one; a lost book when its side is no fainter than the faintest
+  kept one. These are the books `held_no_clearer` and `missed_no_fainter`
+  count, so its length is their sum. Every book `separated_only_without`
+  names is listed. Empty where the spacing is separated or `side_margin` is
+  null.
+- **A thirty-fourth recorded day**, `data/real/btc_usd_d34_{1..6}`: Wednesday
+  00:54:40-01:04:40 UTC, with 6,252 trades and 39.03 BTC.
+- **A thirtieth full-rate book**, `data/real/btc_usd_d34_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 391 snapshots; 90 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- Day thirty-four (queue +0.582) is kept from every start up to 5 s and lost at
+  10 s from two starts in four and one in ten. At four starts it is the
+  clearest side lost at 10 s, so the overlap there grows from sixteen books to
+  twenty-two and the margin goes from -0.365 to -0.493.
+- At ten starts, 2 s and 5 s each miss separation by two books, one at each
+  end, the same two `separated_only_without` names; 1 s by five, 10 s by
+  fourteen. Only 0.25 s is separated, at both numbers of starts.
+
 ## [0.75.0] - 2026-12-01
 
 ### Added
