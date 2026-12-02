@@ -3063,3 +3063,127 @@ fn a_twenty_ninth_book_ends_the_separation_that_survived_leaving_any_one_out() {
         }
     }
 }
+
+fn day_thirty_four() -> Vec<Vec<Tick>> {
+    (1..=6)
+        .map(|i| {
+            read_ticks(format!("data/real/btc_usd_d34_{i}.ndjson")).expect("real session must load")
+        })
+        .collect()
+}
+
+/// A thirty-fourth unbroken run, the Wednesday just after midnight, fourteen
+/// hours after day thirty-three's morning: 6,252 trades, over a third more
+/// than its 4,561, in half as much again of its volume (39.03 BTC).
+#[test]
+fn day_thirty_four_is_a_wednesday_after_midnight_with_half_again_the_volume() {
+    let day_thirty_three = day_thirty_three();
+    let day_thirty_four = day_thirty_four();
+    let ticks: Vec<&Tick> = day_thirty_four.iter().flatten().collect();
+    assert_eq!(ticks.len(), 6252);
+    assert!(3 * ticks.len() > 4 * day_thirty_three.iter().flatten().count());
+    for pair in ticks.windows(2) {
+        assert_eq!(pair[1].trade_id, pair[0].trade_id + 1);
+        assert!(pair[1].ts_ns >= pair[0].ts_ns);
+    }
+    let last_day_thirty_three = day_thirty_three
+        .iter()
+        .flatten()
+        .map(|t| t.ts_ns)
+        .max()
+        .unwrap();
+    let gap = ticks[0].ts_ns - last_day_thirty_three;
+    assert!(gap > 14 * 3600 * 1_000_000_000 && gap < 15 * 3600 * 1_000_000_000);
+    let volume: f64 = ticks.iter().map(|t| t.size).sum();
+    assert!(volume > 39.02 && volume < 39.04);
+    let thirty_three: f64 = day_thirty_three.iter().flatten().map(|t| t.size).sum();
+    assert!(volume > 1.5 * thirty_three);
+}
+
+const THIRTY: [&str; 30] = [
+    "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15", "d16", "d17", "d18",
+    "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26", "d27", "d28", "d29", "d30", "d31",
+    "d32", "d33", "d34",
+];
+
+/// The thirtieth book (+0.582) keeps its side from every start up to 5 s and
+/// flips once from the first start, at 10 s, where it is lost from two of four
+/// starts and one of ten.
+#[test]
+fn a_thirtieth_book_is_kept_to_five_seconds_and_split_at_ten() {
+    let book = read_book("data/real/btc_usd_d34_book_full.ndjson").unwrap();
+    let sweep = book_grid_sweep(&book, "BTC-USD", &GRID).unwrap();
+    assert_eq!(sweep.full.snapshots, 391);
+    assert!(sweep.full.avg_queue_imbalance > 0.58 && sweep.full.avg_queue_imbalance < 0.59);
+    assert_eq!(sweep.sign_flips, 1);
+    assert!(!sweep.rows[5].queue_sign_kept);
+    for (phases, kept_ten) in [(4, 2), (10, 9)] {
+        let phase = book_grid_phase(&book, "BTC-USD", &GRID, phases).unwrap();
+        let kept: Vec<usize> = phase.spacings.iter().map(|s| s.sign_kept_phases).collect();
+        assert_eq!(kept[..5], [phases; 5]);
+        assert_eq!(kept[5], kept_ten);
+        assert!(!phase.spacings[5].first_phase_kept);
+    }
+
+    let thirty = book_grid_across(&full_rate_books(&THIRTY), "BTC-USD", &GRID).unwrap();
+    assert_eq!(thirty.held_spacings, 1);
+    let mut without = vec![1; 30];
+    without[2] = 3;
+    assert_eq!(thirty.held_without, without);
+}
+
+/// Where side strength does not separate kept from lost, `overlap_books` says
+/// by how many books. At ten starts 2 s and 5 s miss by one book at each end,
+/// the two `separated_only_without` names, and 10 s by thirteen or more. The
+/// thirtieth book is lost at 10 s from two of four starts with a clearer side
+/// than any book lost there before (0.582 against 0.454), so at four starts
+/// the 10 s overlap grows from sixteen books to twenty-two.
+#[test]
+fn a_thirtieth_book_widens_the_ten_second_overlap_from_sixteen_books_to_twenty_two() {
+    let books = full_rate_books(&THIRTY);
+    let ten_before = book_grid_phase_across(&books[..29], "BTC-USD", &GRID, 10).unwrap();
+    let ten = book_grid_phase_across(&books, "BTC-USD", &GRID, 10).unwrap();
+    assert_eq!(ten.spacings[2].overlap_books, [3, 9, 18, 21, 23]);
+    for s in &ten.spacings[3..5] {
+        assert_eq!(s.overlap_books.len(), 2);
+        assert_eq!(s.overlap_books, s.separated_only_without);
+    }
+    assert_eq!(ten_before.spacings[5].overlap_books.len(), 13);
+    assert_eq!(
+        ten.spacings[5].overlap_books,
+        [1, 4, 5, 8, 13, 14, 15, 16, 17, 19, 20, 26, 27, 29]
+    );
+    // Day twenty's lost side (0.630) is still the clearest: the margin is unmoved.
+    assert_eq!(
+        ten.spacings[5].side_margin,
+        ten_before.spacings[5].side_margin
+    );
+
+    let before = book_grid_phase_across(&books[..29], "BTC-USD", &GRID, 4).unwrap();
+    let after = book_grid_phase_across(&books, "BTC-USD", &GRID, 4).unwrap();
+    assert_eq!(before.spacings[5].strongest_missed_book, Some(27));
+    assert_eq!(after.spacings[5].strongest_missed_book, Some(29));
+    assert_eq!(before.spacings[5].overlap_books.len(), 16);
+    assert_eq!(
+        after.spacings[5].overlap_books,
+        [0, 1, 3, 4, 5, 8, 10, 11, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 26, 27, 28, 29]
+    );
+    // Below 10 s the thirtieth book is kept from every start, so no other
+    // overlap moves, and 0.25 s is still the only separated spacing.
+    for (b, a) in before.spacings[..5].iter().zip(&after.spacings[..5]) {
+        assert_eq!(b.overlap_books, a.overlap_books);
+    }
+    for across in [&ten, &after] {
+        assert_eq!(across.separated_spacings, [0.25]);
+        for s in &across.spacings {
+            assert_eq!(
+                s.overlap_books.len(),
+                if s.side_margin.is_some_and(|m| m <= 0.0) {
+                    s.held_no_clearer + s.missed_no_fainter
+                } else {
+                    0
+                }
+            );
+        }
+    }
+}
