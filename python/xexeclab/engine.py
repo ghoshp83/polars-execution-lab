@@ -741,6 +741,17 @@ def book_grid_phase_across(
                     for out in range(len(runs))
                     if side_margin is not None and side_margin <= 0 and separated_leaving(out, i)
                 ],
+                "overlap_books": [
+                    j
+                    for j, b in enumerate(runs)
+                    if side_margin is not None
+                    and side_margin <= 0
+                    and (
+                        abs(b["full"]["avg_queue_imbalance"]) <= strongest_side_missed
+                        if held(b, i)
+                        else abs(b["full"]["avg_queue_imbalance"]) >= faintest_side_held
+                    )
+                ],
             }
         )
     return {

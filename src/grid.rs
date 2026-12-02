@@ -426,6 +426,14 @@ pub fn book_grid_phase(
 ///   make `side_margin` positive where it is not. Two of them are alternatives,
 ///   not a pair. Empty where the spacing is already separated, where
 ///   `side_margin` is `None`, and where no single book is the whole overlap.
+/// - `overlap_books` -- where `side_margin` is not positive, the books inside
+///   the overlap, in book order: each held book whose side is no clearer than
+///   the clearest lost one and each missing book whose side is no fainter than
+///   the faintest held one. These are the books `held_no_clearer` and
+///   `missed_no_fainter` count, so its length is their sum. Empty where the
+///   spacing is separated or `side_margin` is `None`. Every book in
+///   `separated_only_without` is listed here; a book listed here but not
+///   there shares its side of the overlap with another.
 #[derive(Debug, Serialize)]
 pub struct PhaseAcrossSpacing {
     pub every_s: f64,
@@ -454,6 +462,7 @@ pub struct PhaseAcrossSpacing {
     pub strongest_held_book: Option<usize>,
     pub side_margin: Option<f64>,
     pub separated_only_without: Vec<usize>,
+    pub overlap_books: Vec<usize>,
 }
 
 /// [`book_grid_phase`] on each book (two or more), then read per spacing.
@@ -598,6 +607,16 @@ pub fn book_grid_phase_across(
                 separated_only_without: (0..books.len())
                     .filter(|&out| {
                         side_margin.is_some_and(|m| m <= 0.0) && separated_leaving(out, i)
+                    })
+                    .collect(),
+                overlap_books: (0..books.len())
+                    .filter(|&j| {
+                        side_margin.is_some_and(|m| m <= 0.0)
+                            && if held(&books[j], i) {
+                                side(j) <= strongest_side_missed
+                            } else {
+                                faintest_side_held.is_some_and(|f| side(j) >= f)
+                            }
                     })
                     .collect(),
                 strongest_held_book,

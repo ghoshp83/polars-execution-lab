@@ -772,6 +772,42 @@ def test_separated_only_without_names_each_book_that_alone_is_the_overlap(names,
 
 
 @pytest.mark.parametrize(
+    "names, expected",
+    [
+        # One book at each end of the overlap; the faint lost and the clear
+        # kept sides are outside it.
+        (["lost", "clear_lost", "faint_kept", "kept"], [1, 2]),
+        (["lost", "clear_lost", "faint_kept"], [1, 2]),
+        # Two books at each end: all four are inside, though no single one
+        # left out would separate the spacing.
+        (["lost", "clear_lost", "clear_lost", "faint_kept", "faint_kept", "kept"], [1, 2, 3, 4]),
+        (["clear_lost", "faint_kept"], [0, 1]),
+        # Already separated: no overlap.
+        (["lost", "lost", "kept", "kept"], []),
+    ],
+)
+def test_overlap_books_names_every_book_inside_the_overlap(names, expected):
+    # At two seconds the sides lost are 0.1 and 0.16, those kept 0.12 and 0.5:
+    # the overlap runs from 0.12 to 0.16.
+    made = {
+        "lost": _book(),
+        "clear_lost": _resized(_book(), 9.0),
+        "faint_kept": _resized(_steady_book(), 1.28),
+        "kept": _steady_book(),
+    }
+    books = [made[n] for n in names]
+    across = book_grid_phase_across(books, "BTC-USD", [1.0, 2.0], 2)
+    one, two = across["spacings"]
+    # Every book is kept at one second: no margin, so no overlap.
+    assert one["overlap_books"] == []
+    assert two["overlap_books"] == expected
+    if expected:
+        assert two["side_margin"] <= 0
+        assert len(two["overlap_books"]) == two["held_no_clearer"] + two["missed_no_fainter"]
+    assert set(two["separated_only_without"]) <= set(two["overlap_books"])
+
+
+@pytest.mark.parametrize(
     "books, grid, phases",
     [
         (1, [1.0], 2),

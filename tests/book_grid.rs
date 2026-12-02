@@ -734,6 +734,54 @@ fn separated_only_without_names_each_book_that_alone_is_the_overlap() {
 }
 
 #[test]
+fn overlap_books_names_every_book_inside_the_overlap() {
+    // At two seconds the sides lost are 0.1 and 0.16, those kept 0.12 and 0.5:
+    // the overlap runs from 0.12 to 0.16.
+    let (lost, clear_lost) = (book(), clearer_lost_book());
+    let (faint_kept, kept) = (fainter_kept_book(), steady_book());
+    let grid = [1.0, 2.0];
+    for (books, expected) in [
+        // One book at each end of the overlap; the faint lost and the clear
+        // kept sides are outside it.
+        (vec![&lost, &clear_lost, &faint_kept, &kept], vec![1, 2]),
+        (vec![&lost, &clear_lost, &faint_kept], vec![1, 2]),
+        // Two books at each end: all four are inside, though no single one
+        // left out would separate the spacing.
+        (
+            vec![
+                &lost,
+                &clear_lost,
+                &clear_lost,
+                &faint_kept,
+                &faint_kept,
+                &kept,
+            ],
+            vec![1, 2, 3, 4],
+        ),
+        (vec![&clear_lost, &faint_kept], vec![0, 1]),
+        // Already separated: no overlap.
+        (vec![&lost, &lost, &kept, &kept], vec![]),
+    ] {
+        let books: Vec<Vec<BookLevel>> = books.into_iter().cloned().collect();
+        let across = book_grid_phase_across(&books, "BTC-USD", &grid, 2).unwrap();
+        // Every book is kept at one second: no margin, so no overlap.
+        assert!(across.spacings[0].overlap_books.is_empty());
+        let two = &across.spacings[1];
+        assert_eq!(two.overlap_books, expected);
+        if !expected.is_empty() {
+            assert!(two.side_margin.unwrap() <= 0.0);
+            assert_eq!(
+                two.overlap_books.len(),
+                two.held_no_clearer + two.missed_no_fainter
+            );
+        }
+        for out in &two.separated_only_without {
+            assert!(two.overlap_books.contains(out));
+        }
+    }
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());
