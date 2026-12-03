@@ -754,6 +754,7 @@ def book_grid_phase_across(
                 ],
             }
         )
+    overlapping = [s for s in spacings if s["side_margin"] is not None and s["side_margin"] <= 0]
     return {
         "books": runs,
         "spacings": spacings,
@@ -784,6 +785,11 @@ def book_grid_phase_across(
             and s["side_margin"] > 0
             and s["held_books"] >= 2
             and len(runs) - s["held_books"] >= 2
+        ],
+        "overlap_throughout": [
+            j
+            for j in range(len(runs))
+            if overlapping and all(j in s["overlap_books"] for s in overlapping)
         ],
     }
 

@@ -808,6 +808,35 @@ def test_overlap_books_names_every_book_inside_the_overlap(names, expected):
 
 
 @pytest.mark.parametrize(
+    "names, expected",
+    [
+        (["lost", "clear_lost", "faint_kept", "kept"], [1, 2]),
+        (["lost", "clear_lost", "clear_lost", "faint_kept", "faint_kept", "kept"], [1, 2, 3, 4]),
+        # Already separated: nowhere overlaps, so no book is named.
+        (["lost", "lost", "kept", "kept"], []),
+    ],
+)
+def test_overlap_throughout_names_the_books_inside_every_overlap(names, expected):
+    # At two seconds the sides lost are 0.1 and 0.16, those kept 0.12 and 0.5;
+    # at one second every book is kept, so two seconds is the only overlap.
+    made = {
+        "lost": _book(),
+        "clear_lost": _resized(_book(), 9.0),
+        "faint_kept": _resized(_steady_book(), 1.28),
+        "kept": _steady_book(),
+    }
+    books = [made[n] for n in names]
+    across = book_grid_phase_across(books, "BTC-USD", [1.0, 2.0], 2)
+    assert across["overlap_throughout"] == expected
+    assert across["overlap_throughout"] == across["spacings"][1]["overlap_books"]
+    # One second alone has no margin: nothing overlaps, nothing is named,
+    # though the books that overlap at two seconds are all there.
+    one = book_grid_phase_across(books, "BTC-USD", [1.0], 2)
+    assert one["spacings"][0]["side_margin"] is None
+    assert one["overlap_throughout"] == []
+
+
+@pytest.mark.parametrize(
     "books, grid, phases",
     [
         (1, [1.0], 2),

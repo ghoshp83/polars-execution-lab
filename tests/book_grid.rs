@@ -782,6 +782,40 @@ fn overlap_books_names_every_book_inside_the_overlap() {
 }
 
 #[test]
+fn overlap_throughout_names_the_books_inside_every_overlap() {
+    // At two seconds the sides lost are 0.1 and 0.16, those kept 0.12 and 0.5;
+    // at one second every book is kept, so two seconds is the only overlap.
+    let (lost, clear_lost) = (book(), clearer_lost_book());
+    let (faint_kept, kept) = (fainter_kept_book(), steady_book());
+    for (books, expected) in [
+        (vec![&lost, &clear_lost, &faint_kept, &kept], vec![1, 2]),
+        (
+            vec![
+                &lost,
+                &clear_lost,
+                &clear_lost,
+                &faint_kept,
+                &faint_kept,
+                &kept,
+            ],
+            vec![1, 2, 3, 4],
+        ),
+        // Already separated: nowhere overlaps, so no book is named.
+        (vec![&lost, &lost, &kept, &kept], vec![]),
+    ] {
+        let books: Vec<Vec<BookLevel>> = books.into_iter().cloned().collect();
+        let across = book_grid_phase_across(&books, "BTC-USD", &[1.0, 2.0], 2).unwrap();
+        assert_eq!(across.overlap_throughout, expected);
+        assert_eq!(across.overlap_throughout, across.spacings[1].overlap_books);
+        // One second alone has no margin: nothing overlaps, nothing is named,
+        // though the books that overlap at two seconds are all there.
+        let one = book_grid_phase_across(&books, "BTC-USD", &[1.0], 2).unwrap();
+        assert!(one.spacings[0].side_margin.is_none());
+        assert!(one.overlap_throughout.is_empty());
+    }
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());
