@@ -816,6 +816,50 @@ fn overlap_throughout_names_the_books_inside_every_overlap() {
 }
 
 #[test]
+fn overlap_count_says_how_many_overlaps_each_book_is_inside() {
+    // Two seconds is the only overlap (sides lost 0.1 and 0.16, kept 0.12 and
+    // 0.5), so a book counts one if it is inside it and none otherwise.
+    let (lost, clear_lost) = (book(), clearer_lost_book());
+    let (faint_kept, kept) = (fainter_kept_book(), steady_book());
+    for (books, expected) in [
+        (
+            vec![&lost, &clear_lost, &faint_kept, &kept],
+            vec![0, 1, 1, 0],
+        ),
+        (
+            vec![
+                &lost,
+                &clear_lost,
+                &clear_lost,
+                &faint_kept,
+                &faint_kept,
+                &kept,
+            ],
+            vec![0, 1, 1, 1, 1, 0],
+        ),
+        // Already separated: no overlap, so every book counts none.
+        (vec![&lost, &lost, &kept, &kept], vec![0, 0, 0, 0]),
+    ] {
+        let books: Vec<Vec<BookLevel>> = books.into_iter().cloned().collect();
+        let across = book_grid_phase_across(&books, "BTC-USD", &[1.0, 2.0], 2).unwrap();
+        assert_eq!(across.overlap_count, expected);
+        // The books inside every overlap are exactly those counted in all of them.
+        let overlaps = across
+            .spacings
+            .iter()
+            .filter(|s| s.side_margin.is_some_and(|m| m <= 0.0))
+            .count();
+        let everywhere: Vec<usize> = (0..books.len())
+            .filter(|&j| overlaps > 0 && across.overlap_count[j] == overlaps)
+            .collect();
+        assert_eq!(everywhere, across.overlap_throughout);
+        // One second alone has no margin: nothing overlaps, every count is zero.
+        let one = book_grid_phase_across(&books, "BTC-USD", &[1.0], 2).unwrap();
+        assert_eq!(one.overlap_count, vec![0; books.len()]);
+    }
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());

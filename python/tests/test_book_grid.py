@@ -837,6 +837,41 @@ def test_overlap_throughout_names_the_books_inside_every_overlap(names, expected
 
 
 @pytest.mark.parametrize(
+    "names, expected",
+    [
+        (["lost", "clear_lost", "faint_kept", "kept"], [0, 1, 1, 0]),
+        (
+            ["lost", "clear_lost", "clear_lost", "faint_kept", "faint_kept", "kept"],
+            [0, 1, 1, 1, 1, 0],
+        ),
+        # Already separated: no overlap, so every book counts none.
+        (["lost", "lost", "kept", "kept"], [0, 0, 0, 0]),
+    ],
+)
+def test_overlap_count_says_how_many_overlaps_each_book_is_inside(names, expected):
+    # Two seconds is the only overlap (sides lost 0.1 and 0.16, kept 0.12 and
+    # 0.5), so a book counts one if it is inside it and none otherwise.
+    made = {
+        "lost": _book(),
+        "clear_lost": _resized(_book(), 9.0),
+        "faint_kept": _resized(_steady_book(), 1.28),
+        "kept": _steady_book(),
+    }
+    books = [made[n] for n in names]
+    across = book_grid_phase_across(books, "BTC-USD", [1.0, 2.0], 2)
+    assert across["overlap_count"] == expected
+    # The books inside every overlap are exactly those counted in all of them.
+    overlaps = sum(
+        s["side_margin"] is not None and s["side_margin"] <= 0 for s in across["spacings"]
+    )
+    everywhere = [j for j, c in enumerate(across["overlap_count"]) if overlaps and c == overlaps]
+    assert everywhere == across["overlap_throughout"]
+    # One second alone has no margin: nothing overlaps, every count is zero.
+    one = book_grid_phase_across(books, "BTC-USD", [1.0], 2)
+    assert one["overlap_count"] == [0] * len(books)
+
+
+@pytest.mark.parametrize(
     "books, grid, phases",
     [
         (1, [1.0], 2),
