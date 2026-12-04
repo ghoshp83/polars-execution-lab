@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.78.0] - 2026-12-04
+
+### Added
+- **`overlap_count`** on `book-grid-phase-across` (Rust and Python): for each
+  book, in book order, how many spacings whose `side_margin` is not positive
+  list it in `overlap_books`. The books in `overlap_throughout` are those whose
+  count is the number of such spacings.
+- **A thirty-sixth recorded day**, `data/real/btc_usd_d36_{1..6}`: Thursday
+  23:48:40-23:58:40 UTC, with 13,258 trades and 202.50 BTC.
+- **A thirty-second full-rate book**, `data/real/btc_usd_d36_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 475 snapshots; 28 unchanged updates
+  were not written. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- At ten starts four spacings overlap (1, 2, 5 and 10 s) and no book is inside
+  more than two of them; days 6, 19, 25, 27 and 35 are inside two. The six
+  books inside all four at four starts are inside one or none at ten.
+- Day thirty-six (queue +0.158) never flips from the first start. At four
+  starts it joins the 5 s and 10 s overlaps (count 2); at ten it is lost at
+  2, 5 and 10 s but fainter than every side kept, so its count is 0. No other
+  count and no margin moves. Only 0.25 s is separated, at both numbers of
+  starts.
+
 ## [0.77.0] - 2026-12-03
 
 ### Added
