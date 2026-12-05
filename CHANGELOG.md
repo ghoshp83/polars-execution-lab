@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.79.0] - 2026-12-05
+
+### Added
+- **`most_overlapped`** on `book-grid-phase-across` (Rust and Python): the
+  books, in book order, with the highest `overlap_count`. It equals
+  `overlap_throughout` whenever that is not empty, and is empty only when no
+  spacing has a `side_margin` that is not positive.
+- **A thirty-seventh recorded day**, `data/real/btc_usd_d37_{1..6}`: Friday
+  23:50:50 to Saturday 00:00:50 UTC, with 106,103 trades and 1,039.92 BTC, the
+  most of both of any recorded day.
+- **A thirty-third full-rate book**, `data/real/btc_usd_d37_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 499 snapshots, no unchanged updates.
+  Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- At four starts `most_overlapped` is the six books in `overlap_throughout`,
+  before and after day thirty-seven.
+- At ten starts no book is inside every overlap. Day thirty-seven (queue
+  +0.579) is lost at 5 s from two starts with the clearest side lost there
+  (0.579 against 0.382), so the 5 s margin falls from -0.135 to -0.332 and the
+  overlap widens from six books to sixteen. The most overlapped books go from
+  five to fifteen, all inside two of the four overlaps. Only 0.25 s is
+  separated, at both numbers of starts.
+
 ## [0.78.0] - 2026-12-04
 
 ### Added
