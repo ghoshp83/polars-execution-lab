@@ -755,6 +755,8 @@ def book_grid_phase_across(
             }
         )
     overlapping = [s for s in spacings if s["side_margin"] is not None and s["side_margin"] <= 0]
+    overlap_count = [sum(j in s["overlap_books"] for s in overlapping) for j in range(len(runs))]
+    top = max(overlap_count, default=0)
     return {
         "books": runs,
         "spacings": spacings,
@@ -791,9 +793,8 @@ def book_grid_phase_across(
             for j in range(len(runs))
             if overlapping and all(j in s["overlap_books"] for s in overlapping)
         ],
-        "overlap_count": [
-            sum(j in s["overlap_books"] for s in overlapping) for j in range(len(runs))
-        ],
+        "overlap_count": overlap_count,
+        "most_overlapped": [j for j in range(len(runs)) if top > 0 and overlap_count[j] == top],
     }
 
 

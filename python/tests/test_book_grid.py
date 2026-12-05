@@ -872,6 +872,35 @@ def test_overlap_count_says_how_many_overlaps_each_book_is_inside(names, expecte
 
 
 @pytest.mark.parametrize(
+    "names, expected",
+    [
+        (["lost", "clear_lost", "faint_kept", "kept"], [1, 2]),
+        (["lost", "clear_lost", "clear_lost", "faint_kept", "faint_kept", "kept"], [1, 2, 3, 4]),
+        (["lost", "lost", "kept", "kept"], []),
+    ],
+)
+def test_most_overlapped_names_the_books_with_the_highest_overlap_count(names, expected):
+    # Two seconds is the only overlap, so the books inside it are the most
+    # overlapped, and with nothing overlapping no book is.
+    made = {
+        "lost": _book(),
+        "clear_lost": _resized(_book(), 9.0),
+        "faint_kept": _resized(_steady_book(), 1.28),
+        "kept": _steady_book(),
+    }
+    books = [made[n] for n in names]
+    across = book_grid_phase_across(books, "BTC-USD", [1.0, 2.0], 2)
+    assert across["most_overlapped"] == expected
+    # Every book named has the top count, and no book left out has it.
+    top = max(across["overlap_count"])
+    for j, c in enumerate(across["overlap_count"]):
+        assert (j in across["most_overlapped"]) == (top > 0 and c == top)
+    # Whenever some book is inside every overlap, those are the most overlapped.
+    if across["overlap_throughout"]:
+        assert across["most_overlapped"] == across["overlap_throughout"]
+
+
+@pytest.mark.parametrize(
     "books, grid, phases",
     [
         (1, [1.0], 2),
