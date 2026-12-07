@@ -497,6 +497,9 @@ pub struct PhaseAcrossSpacing {
 /// lists, in book order, the books with the highest count: the books in
 /// `overlap_throughout` whenever that is not empty, and otherwise the ones that
 /// come nearest. It is empty only when no spacing has such a margin.
+/// `never_overlapped` lists, in book order, the books whose count is zero: the
+/// books outside every overlap, whose side never falls between the faintest kept
+/// and the clearest lost. It is every book when no spacing has such a margin.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -511,6 +514,7 @@ pub struct GridPhaseAcross {
     pub overlap_throughout: Vec<usize>,
     pub overlap_count: Vec<usize>,
     pub most_overlapped: Vec<usize>,
+    pub never_overlapped: Vec<usize>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -765,6 +769,9 @@ pub fn book_grid_phase_across(
     let most_overlapped = (0..books.len())
         .filter(|&j| top > 0 && overlap_count[j] == top)
         .collect();
+    let never_overlapped = (0..books.len())
+        .filter(|&j| overlap_count[j] == 0)
+        .collect();
     Ok(GridPhaseAcross {
         books,
         spacings,
@@ -778,5 +785,6 @@ pub fn book_grid_phase_across(
         overlap_throughout,
         overlap_count,
         most_overlapped,
+        never_overlapped,
     })
 }

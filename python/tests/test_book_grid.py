@@ -901,6 +901,34 @@ def test_most_overlapped_names_the_books_with_the_highest_overlap_count(names, e
 
 
 @pytest.mark.parametrize(
+    "names, expected",
+    [
+        (["lost", "clear_lost", "faint_kept", "kept"], [0, 3]),
+        (["lost", "clear_lost", "clear_lost", "faint_kept", "faint_kept", "kept"], [0, 5]),
+        (["lost", "lost", "kept", "kept"], [0, 1, 2, 3]),
+    ],
+)
+def test_never_overlapped_names_the_books_outside_every_overlap(names, expected):
+    # Two seconds is the only overlap: the clearest lost and faintest kept books
+    # are inside it, the two at the outer ends are not, and with nothing
+    # overlapping every book is outside.
+    made = {
+        "lost": _book(),
+        "clear_lost": _resized(_book(), 9.0),
+        "faint_kept": _resized(_steady_book(), 1.28),
+        "kept": _steady_book(),
+    }
+    books = [made[n] for n in names]
+    across = book_grid_phase_across(books, "BTC-USD", [1.0, 2.0], 2)
+    assert across["never_overlapped"] == expected
+    # A book is named exactly when its count is zero, so no book is both
+    # never overlapped and most overlapped.
+    for j, c in enumerate(across["overlap_count"]):
+        assert (j in across["never_overlapped"]) == (c == 0)
+        assert not (j in across["never_overlapped"] and j in across["most_overlapped"])
+
+
+@pytest.mark.parametrize(
     "books, grid, phases",
     [
         (1, [1.0], 2),

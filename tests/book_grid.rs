@@ -896,6 +896,40 @@ fn most_overlapped_names_the_books_with_the_highest_overlap_count() {
 }
 
 #[test]
+fn never_overlapped_names_the_books_outside_every_overlap() {
+    // Two seconds is the only overlap: the clearest lost and faintest kept books
+    // are inside it, the two at the outer ends are not, and with nothing
+    // overlapping every book is outside.
+    let (lost, clear_lost) = (book(), clearer_lost_book());
+    let (faint_kept, kept) = (fainter_kept_book(), steady_book());
+    for (books, expected) in [
+        (vec![&lost, &clear_lost, &faint_kept, &kept], vec![0, 3]),
+        (
+            vec![
+                &lost,
+                &clear_lost,
+                &clear_lost,
+                &faint_kept,
+                &faint_kept,
+                &kept,
+            ],
+            vec![0, 5],
+        ),
+        (vec![&lost, &lost, &kept, &kept], vec![0, 1, 2, 3]),
+    ] {
+        let books: Vec<Vec<BookLevel>> = books.into_iter().cloned().collect();
+        let across = book_grid_phase_across(&books, "BTC-USD", &[1.0, 2.0], 2).unwrap();
+        assert_eq!(across.never_overlapped, expected);
+        // A book is named exactly when its count is zero, so no book is both
+        // never overlapped and most overlapped.
+        for (j, &c) in across.overlap_count.iter().enumerate() {
+            assert_eq!(across.never_overlapped.contains(&j), c == 0);
+            assert!(!(across.never_overlapped.contains(&j) && across.most_overlapped.contains(&j)));
+        }
+    }
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());
