@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.80.0] - 2026-12-07
+
+### Added
+- **`never_overlapped`** on `book-grid-phase-across` (Rust and Python): the
+  books, in book order, whose `overlap_count` is zero, inside no overlap at any
+  spacing. It is every book when no spacing has a `side_margin` that is not
+  positive, and never shares a book with `most_overlapped`.
+- **A thirty-eighth recorded day**, `data/real/btc_usd_d38_{1..6}`: Monday
+  08:44:10 to 08:54:10 UTC, with 9,960 trades and 150.04 BTC.
+- **A thirty-fourth full-rate book**, `data/real/btc_usd_d38_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 471 snapshots, 30 unchanged updates
+  skipped. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On thirty-three books `never_overlapped` is seven books at four starts and
+  nine at ten; the two faintest sides and the two clearest are always among
+  them.
+- Day thirty-eight (queue +0.024, the second faintest) is split at 1, 2, 5 and
+  10 s, but every side lost there is fainter than every side kept, so it joins
+  `never_overlapped` at both numbers of starts. At 0.25 s it is the faintest
+  side kept, and the only positive margin narrows from 0.023 to 0.0075. No
+  other margin moves, and only 0.25 s is separated.
+
 ## [0.79.0] - 2026-12-05
 
 ### Added
