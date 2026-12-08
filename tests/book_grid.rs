@@ -930,6 +930,43 @@ fn never_overlapped_names_the_books_outside_every_overlap() {
 }
 
 #[test]
+fn overlapped_spacings_lists_the_overlaps_the_counts_are_taken_over() {
+    // Two seconds is the only overlap with the clear books in, and nothing
+    // overlaps without them, so the list is [2.0] and then empty.
+    let (lost, clear_lost) = (book(), clearer_lost_book());
+    let (faint_kept, kept) = (fainter_kept_book(), steady_book());
+    for (books, expected) in [
+        (vec![&lost, &clear_lost, &faint_kept, &kept], vec![2.0]),
+        (
+            vec![
+                &lost,
+                &clear_lost,
+                &clear_lost,
+                &faint_kept,
+                &faint_kept,
+                &kept,
+            ],
+            vec![2.0],
+        ),
+        (vec![&lost, &lost, &kept, &kept], vec![]),
+    ] {
+        let books: Vec<Vec<BookLevel>> = books.into_iter().cloned().collect();
+        let across = book_grid_phase_across(&books, "BTC-USD", &[1.0, 2.0], 2).unwrap();
+        assert_eq!(across.overlapped_spacings, expected);
+        // Overlapped and separated split the spacings that have a margin, and
+        // no book is inside more overlaps than there are.
+        for s in &across.spacings {
+            let over = across.overlapped_spacings.contains(&s.every_s);
+            let sep = across.separated_spacings.contains(&s.every_s);
+            assert_eq!(over || sep, s.side_margin.is_some());
+            assert!(!(over && sep));
+        }
+        let most = across.overlap_count.iter().copied().max().unwrap_or(0);
+        assert!(most <= across.overlapped_spacings.len());
+    }
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());

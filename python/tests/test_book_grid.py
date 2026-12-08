@@ -929,6 +929,36 @@ def test_never_overlapped_names_the_books_outside_every_overlap(names, expected)
 
 
 @pytest.mark.parametrize(
+    "names, expected",
+    [
+        (["lost", "clear_lost", "faint_kept", "kept"], [2.0]),
+        (["lost", "clear_lost", "clear_lost", "faint_kept", "faint_kept", "kept"], [2.0]),
+        (["lost", "lost", "kept", "kept"], []),
+    ],
+)
+def test_overlapped_spacings_lists_the_overlaps_the_counts_are_taken_over(names, expected):
+    # Two seconds is the only overlap with the clear books in, and nothing
+    # overlaps without them, so the list is [2.0] and then empty.
+    made = {
+        "lost": _book(),
+        "clear_lost": _resized(_book(), 9.0),
+        "faint_kept": _resized(_steady_book(), 1.28),
+        "kept": _steady_book(),
+    }
+    books = [made[n] for n in names]
+    across = book_grid_phase_across(books, "BTC-USD", [1.0, 2.0], 2)
+    assert across["overlapped_spacings"] == expected
+    # Overlapped and separated split the spacings that have a margin, and no
+    # book is inside more overlaps than there are.
+    for s in across["spacings"]:
+        over = s["every_s"] in across["overlapped_spacings"]
+        sep = s["every_s"] in across["separated_spacings"]
+        assert (over or sep) == (s["side_margin"] is not None)
+        assert not (over and sep)
+    assert max(across["overlap_count"], default=0) <= len(across["overlapped_spacings"])
+
+
+@pytest.mark.parametrize(
     "books, grid, phases",
     [
         (1, [1.0], 2),

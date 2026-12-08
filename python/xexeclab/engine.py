@@ -796,6 +796,7 @@ def book_grid_phase_across(
         "overlap_count": overlap_count,
         "most_overlapped": [j for j in range(len(runs)) if top > 0 and overlap_count[j] == top],
         "never_overlapped": [j for j in range(len(runs)) if overlap_count[j] == 0],
+        "overlapped_spacings": [s["every_s"] for s in overlapping],
     }
 
 
