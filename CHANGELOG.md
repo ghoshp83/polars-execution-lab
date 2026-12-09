@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.82.0] - 2026-12-09
+
+### Added
+- **`marginless_spacings`** on `book-grid-phase-across` (Rust and Python): the
+  `every_s`, in grid order, of each spacing whose `side_margin` is null, where
+  no book missed a start or no book kept every start. With
+  `separated_spacings` and `overlapped_spacings` it puts every spacing in
+  exactly one list.
+- **A fortieth recorded day**, `data/real/btc_usd_d40_{1..6}`: Tuesday
+  23:22:10 to 23:32:10 UTC, with 8,725 trades and 48.01 BTC.
+- **A thirty-sixth full-rate book**, `data/real/btc_usd_d40_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 438 snapshots, 60 unchanged updates
+  skipped. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On thirty-five books `marginless_spacings` is 0.5 s alone at four starts and
+  at ten: the one spacing every book keeps at every start. The grid splits one
+  separated (0.25 s), four overlapped (1, 2, 5, 10 s), one marginless.
+- Day forty (queue +0.199, one flip at 10 s) leaves that split as it is. At ten
+  starts it joins the 2 s overlap, kept there no clearer than the clearest
+  side lost, so leaving out day five no longer separates 2 s
+  (`separated_only_without` [0, 22] -> [22]). At four starts it joins the 5 s
+  and 10 s overlaps. No margin moves.
+
 ## [0.81.0] - 2026-12-08
 
 ### Added
