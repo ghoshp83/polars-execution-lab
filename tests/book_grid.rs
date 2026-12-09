@@ -967,6 +967,40 @@ fn overlapped_spacings_lists_the_overlaps_the_counts_are_taken_over() {
 }
 
 #[test]
+fn marginless_spacings_completes_the_partition_of_the_grid() {
+    // Two copies of one book are kept together or lost together at every
+    // spacing, so no spacing has both a kept and a lost side: the whole grid is
+    // marginless. Mixed books leave each spacing in exactly one of the lists.
+    let (lost, clear_lost) = (book(), clearer_lost_book());
+    let (faint_kept, kept) = (fainter_kept_book(), steady_book());
+    for books in [
+        vec![&kept, &kept],
+        vec![&lost, &lost],
+        vec![&lost, &clear_lost, &faint_kept, &kept],
+        vec![&lost, &lost, &kept, &kept],
+    ] {
+        let same = books.len() == 2;
+        let books: Vec<Vec<BookLevel>> = books.into_iter().cloned().collect();
+        let across = book_grid_phase_across(&books, "BTC-USD", &[1.0, 2.0], 2).unwrap();
+        if same {
+            assert_eq!(across.marginless_spacings, vec![1.0, 2.0]);
+            assert!(across.separated_spacings.is_empty());
+            assert!(across.overlapped_spacings.is_empty());
+        }
+        for s in &across.spacings {
+            let none = across.marginless_spacings.contains(&s.every_s);
+            assert_eq!(none, s.side_margin.is_none());
+            let lists = [
+                &across.separated_spacings,
+                &across.overlapped_spacings,
+                &across.marginless_spacings,
+            ];
+            assert_eq!(lists.iter().filter(|l| l.contains(&s.every_s)).count(), 1);
+        }
+    }
+}
+
+#[test]
 fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book()], "BTC-USD", &[1.0], 2).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());

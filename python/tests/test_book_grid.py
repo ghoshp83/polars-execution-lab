@@ -959,6 +959,37 @@ def test_overlapped_spacings_lists_the_overlaps_the_counts_are_taken_over(names,
 
 
 @pytest.mark.parametrize(
+    "names",
+    [
+        ["kept", "kept"],
+        ["lost", "lost"],
+        ["lost", "clear_lost", "faint_kept", "kept"],
+        ["lost", "lost", "kept", "kept"],
+    ],
+)
+def test_marginless_spacings_completes_the_partition_of_the_grid(names):
+    # Two copies of one book are kept together or lost together at every
+    # spacing, so no spacing has both a kept and a lost side: the whole grid is
+    # marginless. Mixed books leave each spacing in exactly one of the lists.
+    made = {
+        "lost": _book(),
+        "clear_lost": _resized(_book(), 9.0),
+        "faint_kept": _resized(_steady_book(), 1.28),
+        "kept": _steady_book(),
+    }
+    across = book_grid_phase_across([made[n] for n in names], "BTC-USD", [1.0, 2.0], 2)
+    if len(names) == 2:
+        assert across["marginless_spacings"] == [1.0, 2.0]
+        assert across["separated_spacings"] == []
+        assert across["overlapped_spacings"] == []
+    for s in across["spacings"]:
+        none = s["every_s"] in across["marginless_spacings"]
+        assert none == (s["side_margin"] is None)
+        lists = ("separated_spacings", "overlapped_spacings", "marginless_spacings")
+        assert sum(s["every_s"] in across[k] for k in lists) == 1
+
+
+@pytest.mark.parametrize(
     "books, grid, phases",
     [
         (1, [1.0], 2),

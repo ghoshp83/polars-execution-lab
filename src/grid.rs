@@ -505,7 +505,9 @@ pub struct PhaseAcrossSpacing {
 /// over. With `separated_spacings` it covers every spacing that has a margin;
 /// a spacing is in neither when no book missed a start there, or no book kept
 /// every start, so there was nothing to separate. No book's count can exceed
-/// its length.
+/// its length. `marginless_spacings` lists, in grid order, the `every_s` of each
+/// such spacing, where `side_margin` is null: with the other two lists it
+/// partitions the grid, so every spacing is in exactly one of the three.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -522,6 +524,7 @@ pub struct GridPhaseAcross {
     pub most_overlapped: Vec<usize>,
     pub never_overlapped: Vec<usize>,
     pub overlapped_spacings: Vec<f64>,
+    pub marginless_spacings: Vec<f64>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -780,6 +783,11 @@ pub fn book_grid_phase_across(
         .filter(|&j| overlap_count[j] == 0)
         .collect();
     let overlapped_spacings = overlapping.iter().map(|s| s.every_s).collect();
+    let marginless_spacings = spacings
+        .iter()
+        .filter(|s| s.side_margin.is_none())
+        .map(|s| s.every_s)
+        .collect();
     Ok(GridPhaseAcross {
         books,
         spacings,
@@ -795,5 +803,6 @@ pub fn book_grid_phase_across(
         most_overlapped,
         never_overlapped,
         overlapped_spacings,
+        marginless_spacings,
     })
 }
