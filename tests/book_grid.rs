@@ -1006,3 +1006,40 @@ fn a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid() {
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0], 1).is_err());
     assert!(book_grid_phase_across(&[book(), steady_book()], "BTC-USD", &[1.0, 1.0], 2).is_err());
 }
+
+#[test]
+fn narrowest_margin_spacing_names_the_deepest_overlap_and_mirrors_the_widest() {
+    // No margin anywhere: no spacing to name, on either end.
+    let books = [steady_book(), steady_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 2.0], 2).unwrap();
+    assert_eq!(across.narrowest_margin_spacing, None);
+    let books = [
+        book(),
+        steady_book(),
+        kept_at_start_book(),
+        kept_at_start_book(),
+    ];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 1.0, 2.0], 2).unwrap();
+    let margins: Vec<_> = across.spacings.iter().map(|s| s.side_margin).collect();
+    let least = margins
+        .iter()
+        .flatten()
+        .cloned()
+        .fold(f64::INFINITY, f64::min);
+    let first = margins.iter().position(|m| *m == Some(least));
+    assert_eq!(
+        across.narrowest_margin_spacing,
+        first.map(|i| across.spacings[i].every_s)
+    );
+    // Named exactly when the widest is; the deepest overlap is an overlap.
+    assert_eq!(
+        across.narrowest_margin_spacing.is_some(),
+        across.widest_margin_spacing.is_some()
+    );
+    if let Some(e) = across.narrowest_margin_spacing {
+        if !across.overlapped_spacings.is_empty() {
+            assert!(across.overlapped_spacings.contains(&e));
+        }
+        assert!(!across.marginless_spacings.contains(&e));
+    }
+}

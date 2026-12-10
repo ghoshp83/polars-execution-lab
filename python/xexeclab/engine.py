@@ -798,6 +798,7 @@ def book_grid_phase_across(
         "never_overlapped": [j for j in range(len(runs)) if overlap_count[j] == 0],
         "overlapped_spacings": [s["every_s"] for s in overlapping],
         "marginless_spacings": [s["every_s"] for s in spacings if s["side_margin"] is None],
+        "narrowest_margin_spacing": _narrowest_margin_spacing(spacings),
     }
 
 
@@ -810,6 +811,17 @@ def _widest_margin_spacing(spacings: list[dict]) -> float | None:
         if m is not None and (best is None or m > best["side_margin"]):
             best = s
     return None if best is None else best["every_s"]
+
+
+def _narrowest_margin_spacing(spacings: list[dict]) -> float | None:
+    """``every_s`` of the first spacing with the smallest ``side_margin``; None
+    when no spacing has one."""
+    least = None
+    for s in spacings:
+        m = s["side_margin"]
+        if m is not None and (least is None or m < least["side_margin"]):
+            least = s
+    return None if least is None else least["every_s"]
 
 
 def sweep_cost(df: pl.DataFrame, product: str, side: str, order_size: float) -> dict:

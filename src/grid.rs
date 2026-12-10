@@ -508,6 +508,12 @@ pub struct PhaseAcrossSpacing {
 /// its length. `marginless_spacings` lists, in grid order, the `every_s` of each
 /// such spacing, where `side_margin` is null: with the other two lists it
 /// partitions the grid, so every spacing is in exactly one of the three.
+/// `narrowest_margin_spacing` is the `every_s` of the first spacing with the
+/// smallest `side_margin` (null when no spacing has one), the mirror of
+/// `widest_margin_spacing`: where the kept and lost sides overlap most deeply,
+/// or separate least if every margin is positive. It is in
+/// `overlapped_spacings` whenever that list is not empty, and equals
+/// `widest_margin_spacing` when only one spacing has a margin.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -525,6 +531,7 @@ pub struct GridPhaseAcross {
     pub never_overlapped: Vec<usize>,
     pub overlapped_spacings: Vec<f64>,
     pub marginless_spacings: Vec<f64>,
+    pub narrowest_margin_spacing: Option<f64>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -740,6 +747,15 @@ pub fn book_grid_phase_across(
         }
     }
     let widest_margin_spacing = widest.map(|(_, every_s)| every_s);
+    let mut narrowest: Option<(f64, f64)> = None;
+    for s in &spacings {
+        if let Some(m) = s.side_margin {
+            if narrowest.is_none_or(|(least, _)| m < least) {
+                narrowest = Some((m, s.every_s));
+            }
+        }
+    }
+    let narrowest_margin_spacing = narrowest.map(|(_, every_s)| every_s);
     let separated_spacings = spacings
         .iter()
         .filter(|s| s.side_margin.is_some_and(|m| m > 0.0))
@@ -804,5 +820,6 @@ pub fn book_grid_phase_across(
         never_overlapped,
         overlapped_spacings,
         marginless_spacings,
+        narrowest_margin_spacing,
     })
 }

@@ -1003,3 +1003,20 @@ def test_a_phase_sweep_across_books_needs_two_books_two_starts_and_a_clean_grid(
 ):
     with pytest.raises(ValueError):
         book_grid_phase_across([_book(), _steady_book()][:books], "BTC-USD", grid, phases)
+
+
+def test_narrowest_margin_spacing_names_the_deepest_overlap_and_mirrors_the_widest():
+    # No margin anywhere: no spacing to name, on either end.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert across["narrowest_margin_spacing"] is None
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    margins = [s["side_margin"] for s in across["spacings"]]
+    least = min(m for m in margins if m is not None)
+    assert across["narrowest_margin_spacing"] == across["spacings"][margins.index(least)]["every_s"]
+    # Named exactly when the widest is; the deepest overlap is an overlap.
+    assert (across["narrowest_margin_spacing"] is None) == (across["widest_margin_spacing"] is None)
+    e = across["narrowest_margin_spacing"]
+    if across["overlapped_spacings"]:
+        assert e in across["overlapped_spacings"]
+    assert e not in across["marginless_spacings"]
