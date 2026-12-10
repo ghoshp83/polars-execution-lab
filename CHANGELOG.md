@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.83.0] - 2026-12-10
+
+### Added
+- **`narrowest_margin_spacing`** on `book-grid-phase-across` (Rust and
+  Python): the `every_s` of the first spacing with the smallest `side_margin`,
+  null when no spacing has one. The mirror of `widest_margin_spacing`: where
+  kept and lost sides overlap most deeply. It is in `overlapped_spacings`
+  whenever that list is not empty.
+- **A forty-first recorded day**, `data/real/btc_usd_d41_{1..6}`: Thursday
+  07:20:10 to 07:30:10 UTC, with 8,291 trades and 67.56 BTC.
+- **A thirty-seventh full-rate book**, `data/real/btc_usd_d41_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 443 snapshots, 63 unchanged updates
+  skipped. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On thirty-six books `narrowest_margin_spacing` is 10 s at four starts and at
+  ten. At four starts it is clearly deepest (-0.493 against -0.310 at 5 s); at
+  ten starts 5 s trails it by under a thousandth (-0.3319 against -0.3325).
+- Day forty-one (queue -0.270, no flips) leaves it there. It joins the 5 s and
+  10 s overlaps at four starts and only the 5 s one at ten (`held_no_clearer`
+  14 -> 15). No margin and no list moves.
+
 ## [0.82.0] - 2026-12-09
 
 ### Added
