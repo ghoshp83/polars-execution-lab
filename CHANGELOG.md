@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.84.0] - 2026-12-11
+
+### Added
+- **`narrowest_margin_lead`** on `book-grid-phase-across` (Rust and Python):
+  the second-smallest `side_margin` minus the smallest, null when fewer than
+  two spacings have one and 0 on a tie. It says how firmly
+  `narrowest_margin_spacing` is the deepest overlap rather than the first of a
+  near-tie.
+- **A forty-second recorded day**, `data/real/btc_usd_d42_{1..6}`: Friday
+  09:31:40 to 09:41:40 UTC, with 5,065 trades and 52.50 BTC.
+- **A thirty-eighth full-rate book**, `data/real/btc_usd_d42_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 417 snapshots, 77 unchanged updates
+  skipped. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On thirty-seven books 10 s leads 5 s by 0.183 at four starts and by 0.00066
+  at ten: at ten starts the deepest overlap is a near-tie.
+- Day forty-two (queue -0.507, no flips) is kept by every start at every
+  spacing and moves no margin, so neither lead moves. It joins the 10 s overlap
+  at four starts and the 5 s and 10 s overlaps at ten, where it becomes one of
+  the most overlapped books (15 -> 16).
+
 ## [0.83.0] - 2026-12-10
 
 ### Added
