@@ -1043,3 +1043,34 @@ fn narrowest_margin_spacing_names_the_deepest_overlap_and_mirrors_the_widest() {
         assert!(!across.marginless_spacings.contains(&e));
     }
 }
+
+#[test]
+fn narrowest_margin_lead_is_how_far_the_runner_up_sits_above_the_deepest_overlap() {
+    // No margin anywhere: nothing to lead.
+    let books = [steady_book(), steady_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 2.0], 2).unwrap();
+    assert_eq!(across.narrowest_margin_lead, None);
+    let books = [
+        book(),
+        steady_book(),
+        kept_at_start_book(),
+        kept_at_start_book(),
+    ];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 1.0, 2.0], 2).unwrap();
+    let mut margins: Vec<f64> = across
+        .spacings
+        .iter()
+        .filter_map(|s| s.side_margin)
+        .collect();
+    margins.sort_by(f64::total_cmp);
+    let expected = (margins.len() >= 2).then(|| margins[1] - margins[0]);
+    assert_eq!(across.narrowest_margin_lead, expected);
+    // Never negative: the runner-up cannot sit below the deepest overlap.
+    if let Some(lead) = across.narrowest_margin_lead {
+        assert!(lead >= 0.0);
+        assert!(across.narrowest_margin_spacing.is_some());
+    }
+    // One spacing on its own has no runner-up, whatever its margin.
+    let one = book_grid_phase_across(&books, "BTC-USD", &[1.0], 2).unwrap();
+    assert_eq!(one.narrowest_margin_lead, None);
+}

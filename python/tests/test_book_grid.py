@@ -1020,3 +1020,22 @@ def test_narrowest_margin_spacing_names_the_deepest_overlap_and_mirrors_the_wide
     if across["overlapped_spacings"]:
         assert e in across["overlapped_spacings"]
     assert e not in across["marginless_spacings"]
+
+
+def test_narrowest_margin_lead_is_how_far_the_runner_up_sits_above_the_deepest_overlap():
+    # No margin anywhere: nothing to lead.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert across["narrowest_margin_lead"] is None
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    margins = sorted(s["side_margin"] for s in across["spacings"] if s["side_margin"] is not None)
+    expected = margins[1] - margins[0] if len(margins) >= 2 else None
+    assert across["narrowest_margin_lead"] == expected
+    # Never negative: the runner-up cannot sit below the deepest overlap.
+    lead = across["narrowest_margin_lead"]
+    if lead is not None:
+        assert lead >= 0
+        assert across["narrowest_margin_spacing"] is not None
+    # One spacing on its own has no runner-up, whatever its margin.
+    one = book_grid_phase_across(books, "BTC-USD", [1.0], 2)
+    assert one["narrowest_margin_lead"] is None
