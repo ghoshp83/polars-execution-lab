@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.85.0] - 2026-12-12
+
+### Added
+- **`widest_margin_lead`** on `book-grid-phase-across` (Rust and Python): the
+  largest `side_margin` minus the second-largest, null when fewer than two
+  spacings have one and 0 on a tie, the mirror of `narrowest_margin_lead`. It
+  says how firmly `widest_margin_spacing` is the clearest separation.
+- **A forty-third recorded day**, `data/real/btc_usd_d43_{1..6}`: Saturday
+  00:42:00 to 00:52:00 UTC, with 5,701 trades and 28.78 BTC.
+- **A thirty-ninth full-rate book**, `data/real/btc_usd_d43_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 319 snapshots, 147 unchanged updates
+  skipped. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On thirty-eight books 0.25 s, the only separated spacing (+0.0075), leads
+  1 s by 0.080 at four starts and 0.077 at ten: ten times its own margin, so
+  firmly first because the runner-up overlaps, not because it separates widely.
+  At four starts 1 s and 2 s tie as runner-up.
+- Day forty-three (queue +0.294, no flips) loses 10 s on two of ten starts
+  without entering that overlap and moves no margin, so neither lead moves. It
+  joins the 5 s overlap at ten starts and the 5 s and 10 s overlaps at four.
+
 ## [0.84.0] - 2026-12-11
 
 ### Added
