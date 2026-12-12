@@ -1074,3 +1074,37 @@ fn narrowest_margin_lead_is_how_far_the_runner_up_sits_above_the_deepest_overlap
     let one = book_grid_phase_across(&books, "BTC-USD", &[1.0], 2).unwrap();
     assert_eq!(one.narrowest_margin_lead, None);
 }
+
+#[test]
+fn widest_margin_lead_is_how_far_the_clearest_separation_sits_above_the_runner_up() {
+    // No margin anywhere: nothing to lead.
+    let books = [steady_book(), steady_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 2.0], 2).unwrap();
+    assert_eq!(across.widest_margin_lead, None);
+    let books = [
+        book(),
+        steady_book(),
+        kept_at_start_book(),
+        kept_at_start_book(),
+    ];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 1.0, 2.0], 2).unwrap();
+    let mut margins: Vec<f64> = across
+        .spacings
+        .iter()
+        .filter_map(|s| s.side_margin)
+        .collect();
+    margins.sort_by(|a, b| b.total_cmp(a));
+    let expected = (margins.len() >= 2).then(|| margins[0] - margins[1]);
+    assert_eq!(across.widest_margin_lead, expected);
+    // Never negative, and with exactly two margins both leads are one gap.
+    if let Some(lead) = across.widest_margin_lead {
+        assert!(lead >= 0.0);
+        assert!(across.widest_margin_spacing.is_some());
+        if margins.len() == 2 {
+            assert_eq!(across.narrowest_margin_lead, Some(lead));
+        }
+    }
+    // One spacing on its own has no runner-up, whatever its margin.
+    let one = book_grid_phase_across(&books, "BTC-USD", &[1.0], 2).unwrap();
+    assert_eq!(one.widest_margin_lead, None);
+}

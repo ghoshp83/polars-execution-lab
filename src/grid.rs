@@ -517,7 +517,10 @@ pub struct PhaseAcrossSpacing {
 /// `narrowest_margin_lead` is how far the second-smallest `side_margin` sits
 /// above the smallest (null when fewer than two spacings have one, 0 on a
 /// tie): how firmly `narrowest_margin_spacing` is the deepest overlap rather
-/// than the first of a near-tie.
+/// than the first of a near-tie. `widest_margin_lead` is its mirror: how far
+/// the largest `side_margin` sits above the second-largest (null when fewer
+/// than two spacings have one, 0 on a tie), so how firmly
+/// `widest_margin_spacing` is the clearest separation.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -537,6 +540,7 @@ pub struct GridPhaseAcross {
     pub marginless_spacings: Vec<f64>,
     pub narrowest_margin_spacing: Option<f64>,
     pub narrowest_margin_lead: Option<f64>,
+    pub widest_margin_lead: Option<f64>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -772,6 +776,17 @@ pub fn book_grid_phase_across(
         }
     }
     let narrowest_margin_lead = least.zip(runner_up).map(|(l, r)| r - l);
+    let mut most: Option<f64> = None;
+    let mut second: Option<f64> = None;
+    for m in spacings.iter().filter_map(|s| s.side_margin) {
+        if most.is_none_or(|b| m > b) {
+            second = most;
+            most = Some(m);
+        } else if second.is_none_or(|r| m > r) {
+            second = Some(m);
+        }
+    }
+    let widest_margin_lead = most.zip(second).map(|(b, r)| b - r);
     let separated_spacings = spacings
         .iter()
         .filter(|s| s.side_margin.is_some_and(|m| m > 0.0))
@@ -838,5 +853,6 @@ pub fn book_grid_phase_across(
         marginless_spacings,
         narrowest_margin_spacing,
         narrowest_margin_lead,
+        widest_margin_lead,
     })
 }
