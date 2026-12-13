@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.86.0] - 2026-12-13
+
+### Added
+- **`margin_span`** on `book-grid-phase-across` (Rust and Python): the largest
+  `side_margin` minus the smallest, null when fewer than two spacings have one.
+  It is the distance from `widest_margin_spacing` to `narrowest_margin_spacing`,
+  never less than either lead.
+- **A forty-fourth recorded day**, `data/real/btc_usd_d44_{1..6}`: Saturday
+  23:47:00 to 23:57:00 UTC, with 4,907 trades and 26.41 BTC.
+- **A fortieth full-rate book**, `data/real/btc_usd_d44_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 279 snapshots, 167 unchanged updates
+  skipped. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On thirty-nine books the span runs from 0.25 s (+0.0075) to 10 s: 0.501 at
+  four starts and 0.340 at ten, over 97% of it overlap. The spread of margins
+  measures the deepest overlap, not the widest separation.
+- Day forty-four (queue -0.092, flips at 1 s and 2 s) splits every spacing from
+  1 s out and moves no margin. At four starts it is inside all four overlaps,
+  so `overlap_throughout` and `most_overlapped` grow from six books to seven,
+  and it closes the one leave-out (d16) that would have separated 1 s there.
+
 ## [0.85.0] - 2026-12-12
 
 ### Added
