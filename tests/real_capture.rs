@@ -4253,3 +4253,137 @@ fn a_quarter_second_leads_by_ten_times_its_own_margin() {
         assert_eq!(a.held_books, b.held_books + 1);
     }
 }
+
+fn day_forty_four() -> Vec<Vec<Tick>> {
+    (1..=6)
+        .map(|i| {
+            read_ticks(format!("data/real/btc_usd_d44_{i}.ndjson")).expect("real session must load")
+        })
+        .collect()
+}
+
+/// A forty-fourth unbroken run, late on Saturday night, twenty-three hours
+/// after day forty-three: 4,907 trades in 26.41 BTC, fewer trades and less
+/// volume than the night before.
+#[test]
+fn day_forty_four_is_saturday_late_night_fewer_trades_less_volume_than_forty_three() {
+    let day_forty_three = day_forty_three();
+    let day_forty_four = day_forty_four();
+    let ticks: Vec<&Tick> = day_forty_four.iter().flatten().collect();
+    assert_eq!(ticks.len(), 4907);
+    assert!(ticks.len() < day_forty_three.iter().flatten().count());
+    for pair in ticks.windows(2) {
+        assert_eq!(pair[1].trade_id, pair[0].trade_id + 1);
+        assert!(pair[1].ts_ns >= pair[0].ts_ns);
+    }
+    let last_day_forty_three = day_forty_three
+        .iter()
+        .flatten()
+        .map(|t| t.ts_ns)
+        .max()
+        .unwrap();
+    let gap = ticks[0].ts_ns - last_day_forty_three;
+    assert!(gap > 22 * 3600 * 1_000_000_000 && gap < 24 * 3600 * 1_000_000_000);
+    let volume: f64 = ticks.iter().map(|t| t.size).sum();
+    let forty_three: f64 = day_forty_three.iter().flatten().map(|t| t.size).sum();
+    assert!(volume > 26.40 && volume < 26.41);
+    assert!(volume < forty_three);
+}
+
+const FORTY: [&str; 40] = [
+    "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15", "d16", "d17", "d18",
+    "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26", "d27", "d28", "d29", "d30", "d31",
+    "d32", "d33", "d34", "d35", "d36", "d37", "d38", "d39", "d40", "d41", "d42", "d43", "d44",
+];
+
+/// The fortieth book leans faintly to the ask (-0.092) and flips twice, at 1 s
+/// and 2 s. The first start loses it at both; the others lose 5 s and 10 s too.
+#[test]
+fn a_fortieth_book_flips_at_one_and_two_seconds() {
+    let book = read_book("data/real/btc_usd_d44_book_full.ndjson").unwrap();
+    let sweep = book_grid_sweep(&book, "BTC-USD", &GRID).unwrap();
+    assert_eq!(sweep.full.snapshots, 279);
+    assert!(sweep.full.avg_queue_imbalance > -0.10 && sweep.full.avg_queue_imbalance < -0.09);
+    assert_eq!(sweep.sign_flips, 2);
+    let kept: Vec<bool> = sweep.rows.iter().map(|r| r.queue_sign_kept).collect();
+    assert_eq!(kept, [true, true, false, false, true, true]);
+    let four = book_grid_phase(&book, "BTC-USD", &GRID, 4).unwrap();
+    let kept: Vec<usize> = four.spacings.iter().map(|s| s.sign_kept_phases).collect();
+    assert_eq!(kept, [4, 4, 2, 3, 3, 3]);
+    let ten = book_grid_phase(&book, "BTC-USD", &GRID, 10).unwrap();
+    let kept: Vec<usize> = ten.spacings.iter().map(|s| s.sign_kept_phases).collect();
+    assert_eq!(kept, [10, 10, 5, 7, 8, 8]);
+    for phase in [&four, &ten] {
+        let first: Vec<bool> = phase.spacings.iter().map(|s| s.first_phase_kept).collect();
+        assert_eq!(first, [true, true, false, false, true, true]);
+    }
+
+    let forty = book_grid_across(&full_rate_books(&FORTY), "BTC-USD", &GRID).unwrap();
+    assert_eq!(forty.held_spacings, 1);
+    let mut without = vec![1; 40];
+    without[2] = 2;
+    assert_eq!(forty.held_without, without);
+}
+
+/// `margin_span` is the distance from the clearest separation to the deepest
+/// overlap: 0.25 s at +0.0075 down to 10 s, so 0.501 at four starts and 0.340
+/// at ten. Almost all of it, over 97%, is overlap: the grid's spread of margins
+/// measures how deep its worst spacing overlaps, not how far its best one
+/// separates. The fortieth book moves no margin. It splits every spacing from
+/// 1 s out, and at four starts it is inside all four overlaps, so it joins
+/// `overlap_throughout` and `most_overlapped`; it also closes the one leave-out
+/// that would have separated 1 s at four starts (d16's).
+#[test]
+fn the_margin_span_is_almost_all_overlap() {
+    let books = full_rate_books(&FORTY);
+    let ten_before = book_grid_phase_across(&books[..39], "BTC-USD", &GRID, 10).unwrap();
+    let ten = book_grid_phase_across(&books, "BTC-USD", &GRID, 10).unwrap();
+    let before = book_grid_phase_across(&books[..39], "BTC-USD", &GRID, 4).unwrap();
+    let after = book_grid_phase_across(&books, "BTC-USD", &GRID, 4).unwrap();
+    for across in [&ten_before, &ten, &before, &after] {
+        assert_eq!(across.widest_margin_spacing, Some(0.25));
+        assert_eq!(across.narrowest_margin_spacing, Some(10.0));
+        let margin = |i: usize| across.spacings[i].side_margin.unwrap();
+        let span = across.margin_span.unwrap();
+        assert_eq!(span, margin(0) - margin(5));
+        assert!(span > across.widest_margin_lead.unwrap());
+        assert!(span > across.narrowest_margin_lead.unwrap());
+        assert!(-margin(5) > 0.97 * span);
+    }
+    for across in [&before, &after] {
+        let span = across.margin_span.unwrap();
+        assert!(span > 0.5005 && span < 0.5006);
+    }
+    for across in [&ten_before, &ten] {
+        let span = across.margin_span.unwrap();
+        assert!(span > 0.3400 && span < 0.3401);
+    }
+
+    for (new, old) in [(&ten, &ten_before), (&after, &before)] {
+        assert_eq!(new.margin_span, old.margin_span);
+        assert_eq!(new.widest_margin_lead, old.widest_margin_lead);
+        assert_eq!(new.narrowest_margin_lead, old.narrowest_margin_lead);
+        for (a, b) in new.spacings.iter().zip(&old.spacings) {
+            assert_eq!(a.side_margin, b.side_margin);
+        }
+        for (i, (a, b)) in new.spacings.iter().zip(&old.spacings).enumerate() {
+            assert_eq!(a.held_books, b.held_books + usize::from(i < 2));
+            assert_eq!(a.split_by.contains(&39), i >= 2);
+            assert!(!a.lost_by.contains(&39));
+        }
+        assert_eq!(new.overlap_count[..39], old.overlap_count[..]);
+    }
+    assert_eq!(after.overlap_count[39], 4);
+    assert_eq!(before.overlap_throughout, [3, 10, 11, 18, 21, 23]);
+    assert_eq!(after.overlap_throughout, [3, 10, 11, 18, 21, 23, 39]);
+    assert_eq!(after.most_overlapped, after.overlap_throughout);
+    assert_eq!(ten.overlap_count[39], 1);
+    assert!(ten.spacings[2].overlap_books.contains(&39));
+    assert_eq!(ten.most_overlapped, ten_before.most_overlapped);
+    assert!(ten.overlap_throughout.is_empty());
+
+    assert_eq!(before.spacings[2].separated_only_without, [11]);
+    assert!(after.spacings[2].separated_only_without.is_empty());
+    assert_eq!(before.separated_without[11], 2);
+    assert_eq!(after.separated_without[11], 1);
+}
