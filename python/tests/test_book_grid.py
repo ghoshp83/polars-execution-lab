@@ -1062,3 +1062,26 @@ def test_widest_margin_lead_is_how_far_the_clearest_separation_sits_above_the_ru
     # One spacing on its own has no runner-up, whatever its margin.
     one = book_grid_phase_across(books, "BTC-USD", [1.0], 2)
     assert one["widest_margin_lead"] is None
+
+
+def test_margin_span_is_how_far_the_clearest_separation_sits_from_the_deepest_overlap():
+    # No margin anywhere: nothing to span.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert across["margin_span"] is None
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    margins = sorted(
+        (s["side_margin"] for s in across["spacings"] if s["side_margin"] is not None), reverse=True
+    )
+    expected = margins[0] - margins[-1] if len(margins) >= 2 else None
+    assert across["margin_span"] == expected
+    # The span holds both leads, and with exactly two margins all three are one gap.
+    span = across["margin_span"]
+    if span is not None:
+        assert span >= across["widest_margin_lead"]
+        assert span >= across["narrowest_margin_lead"]
+        if len(margins) == 2:
+            assert across["widest_margin_lead"] == span
+    # One spacing on its own spans nothing, whatever its margin.
+    one = book_grid_phase_across(books, "BTC-USD", [1.0], 2)
+    assert one["margin_span"] is None

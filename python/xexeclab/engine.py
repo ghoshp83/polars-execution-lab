@@ -801,6 +801,7 @@ def book_grid_phase_across(
         "narrowest_margin_spacing": _narrowest_margin_spacing(spacings),
         "narrowest_margin_lead": _narrowest_margin_lead(spacings),
         "widest_margin_lead": _widest_margin_lead(spacings),
+        "margin_span": _margin_span(spacings),
     }
 
 
@@ -858,6 +859,13 @@ def _widest_margin_lead(spacings: list[dict]) -> float | None:
         elif second is None or m > second:
             second = m
     return None if most is None or second is None else most - second
+
+
+def _margin_span(spacings: list[dict]) -> float | None:
+    """Largest ``side_margin`` minus the smallest; None when fewer than two
+    spacings have one."""
+    margins = [s["side_margin"] for s in spacings if s["side_margin"] is not None]
+    return None if len(margins) < 2 else max(margins) - min(margins)
 
 
 def sweep_cost(df: pl.DataFrame, product: str, side: str, order_size: float) -> dict:
