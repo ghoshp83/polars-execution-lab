@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.87.0] - 2026-12-14
+
+### Added
+- **`overlap_share`** on `book-grid-phase-across` (Rust and Python): the part
+  of `margin_span` lying at or below zero, as a fraction of it. 0 when every
+  margin separates, 1 when none does, null when the span is null or 0.
+- **A forty-fifth recorded day**, `data/real/btc_usd_d45_{1..6}`: Monday
+  01:36:10 to 01:46:10 UTC, with 7,466 trades and 65.32 BTC.
+- **A forty-first full-rate book**, `data/real/btc_usd_d45_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 431 snapshots, 66 unchanged updates
+  skipped. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On forty books the share is 0.985 at four starts and 0.978 at ten: the one
+  separated spacing (0.25 s) is less than a fortieth of the spread of margins.
+- Day forty-five (queue -0.087, flips only at 2 s) moves no margin. Every start
+  keeps it to 1 s, yet its side is fainter than the clearest one lost there, so
+  it joins the 1 s overlap at both start counts.
+
 ## [0.86.0] - 2026-12-13
 
 ### Added
