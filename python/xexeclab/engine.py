@@ -802,6 +802,7 @@ def book_grid_phase_across(
         "narrowest_margin_lead": _narrowest_margin_lead(spacings),
         "widest_margin_lead": _widest_margin_lead(spacings),
         "margin_span": _margin_span(spacings),
+        "overlap_share": _overlap_share(spacings),
     }
 
 
@@ -866,6 +867,16 @@ def _margin_span(spacings: list[dict]) -> float | None:
     spacings have one."""
     margins = [s["side_margin"] for s in spacings if s["side_margin"] is not None]
     return None if len(margins) < 2 else max(margins) - min(margins)
+
+
+def _overlap_share(spacings: list[dict]) -> float | None:
+    """Part of ``margin_span`` at or below zero, as a fraction of it; None when
+    the span is None or 0."""
+    span = _margin_span(spacings)
+    if span is None or span <= 0.0:
+        return None
+    margins = [s["side_margin"] for s in spacings if s["side_margin"] is not None]
+    return (min(max(margins), 0.0) - min(min(margins), 0.0)) / span
 
 
 def sweep_cost(df: pl.DataFrame, product: str, side: str, order_size: float) -> dict:

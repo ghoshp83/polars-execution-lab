@@ -1142,3 +1142,39 @@ fn margin_span_is_how_far_the_clearest_separation_sits_from_the_deepest_overlap(
     let one = book_grid_phase_across(&books, "BTC-USD", &[1.0], 2).unwrap();
     assert_eq!(one.margin_span, None);
 }
+
+#[test]
+fn overlap_share_is_the_part_of_the_span_below_zero() {
+    // No span, no share.
+    let books = [steady_book(), steady_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 2.0], 2).unwrap();
+    assert_eq!(across.overlap_share, None);
+    let books = [
+        book(),
+        steady_book(),
+        kept_at_start_book(),
+        kept_at_start_book(),
+    ];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 1.0, 2.0], 2).unwrap();
+    let margins: Vec<f64> = across
+        .spacings
+        .iter()
+        .filter_map(|s| s.side_margin)
+        .collect();
+    match across.margin_span {
+        Some(span) if span > 0.0 => {
+            let most = margins.iter().copied().fold(f64::MIN, f64::max);
+            let least = margins.iter().copied().fold(f64::MAX, f64::min);
+            let share = across.overlap_share.unwrap();
+            assert_eq!(share, (most.min(0.0) - least.min(0.0)) / span);
+            assert!((0.0..=1.0).contains(&share));
+            // Every margin separating leaves no overlap; none separating is all overlap.
+            assert_eq!(share == 0.0, least >= 0.0);
+            assert_eq!(share == 1.0, most <= 0.0);
+        }
+        _ => assert_eq!(across.overlap_share, None),
+    }
+    // One spacing on its own spans nothing, so it has no share either.
+    let one = book_grid_phase_across(&books, "BTC-USD", &[1.0], 2).unwrap();
+    assert_eq!(one.overlap_share, None);
+}

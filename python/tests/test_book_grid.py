@@ -1085,3 +1085,26 @@ def test_margin_span_is_how_far_the_clearest_separation_sits_from_the_deepest_ov
     # One spacing on its own spans nothing, whatever its margin.
     one = book_grid_phase_across(books, "BTC-USD", [1.0], 2)
     assert one["margin_span"] is None
+
+
+def test_overlap_share_is_the_part_of_the_span_below_zero():
+    # No span, no share.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert across["overlap_share"] is None
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    margins = [s["side_margin"] for s in across["spacings"] if s["side_margin"] is not None]
+    span = across["margin_span"]
+    if span is not None and span > 0.0:
+        most, least = max(margins), min(margins)
+        share = across["overlap_share"]
+        assert share == (min(most, 0.0) - min(least, 0.0)) / span
+        assert 0.0 <= share <= 1.0
+        # Every margin separating leaves no overlap; none separating is all overlap.
+        assert (share == 0.0) == (least >= 0.0)
+        assert (share == 1.0) == (most <= 0.0)
+    else:
+        assert across["overlap_share"] is None
+    # One spacing on its own spans nothing, so it has no share either.
+    one = book_grid_phase_across(books, "BTC-USD", [1.0], 2)
+    assert one["overlap_share"] is None
