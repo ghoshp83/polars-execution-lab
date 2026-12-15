@@ -1108,3 +1108,26 @@ def test_overlap_share_is_the_part_of_the_span_below_zero():
     # One spacing on its own spans nothing, so it has no share either.
     one = book_grid_phase_across(books, "BTC-USD", [1.0], 2)
     assert one["overlap_share"] is None
+
+
+def test_overlapped_spacing_share_counts_the_overlapped_spacings():
+    # No margin anywhere, no share.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert all(s["side_margin"] is None for s in across["spacings"])
+    assert across["overlapped_spacing_share"] is None
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    margined = sum(1 for s in across["spacings"] if s["side_margin"] is not None)
+    if margined == 0:
+        assert across["overlapped_spacing_share"] is None
+    else:
+        share = across["overlapped_spacing_share"]
+        # The count of overlapped spacings, not how deep they overlap.
+        assert share == len(across["overlapped_spacings"]) / margined
+        # Every spacing with a margin is either separated or overlapped.
+        assert len(across["overlapped_spacings"]) + len(across["separated_spacings"]) == margined
+        # Away from an exact-zero margin, both shares agree on the extremes.
+        zero = any(s["side_margin"] == 0.0 for s in across["spacings"])
+        if across["overlap_share"] is not None and not zero:
+            assert (share == 0.0) == (across["overlap_share"] == 0.0)
+            assert (share == 1.0) == (across["overlap_share"] == 1.0)

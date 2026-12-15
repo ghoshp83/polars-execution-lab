@@ -526,6 +526,10 @@ pub struct PhaseAcrossSpacing {
 /// overlap, never less than either lead. `overlap_share` is the part of that
 /// span lying at or below zero, as a fraction of it (null when the span is
 /// null or 0): 0 when every margin separates, 1 when none does.
+/// `overlapped_spacing_share` counts instead of measuring: the number of
+/// `overlapped_spacings` over the number of spacings with a `side_margin`
+/// (null when none has one), so a grid can overlap at most spacings by a
+/// little or at few by a lot, and the two shares tell those apart.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -548,6 +552,7 @@ pub struct GridPhaseAcross {
     pub widest_margin_lead: Option<f64>,
     pub margin_span: Option<f64>,
     pub overlap_share: Option<f64>,
+    pub overlapped_spacing_share: Option<f64>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -845,6 +850,9 @@ pub fn book_grid_phase_across(
     let never_overlapped = (0..books.len())
         .filter(|&j| overlap_count[j] == 0)
         .collect();
+    let margined = spacings.iter().filter(|s| s.side_margin.is_some()).count();
+    let overlapped_spacing_share =
+        (margined > 0).then(|| overlapping.len() as f64 / margined as f64);
     let overlapped_spacings = overlapping.iter().map(|s| s.every_s).collect();
     let marginless_spacings = spacings
         .iter()
@@ -872,5 +880,6 @@ pub fn book_grid_phase_across(
         widest_margin_lead,
         margin_span,
         overlap_share,
+        overlapped_spacing_share,
     })
 }
