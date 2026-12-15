@@ -3594,3 +3594,101 @@ def test_the_overlap_share_is_almost_all_of_the_span():
     assert after["overlap_count"][40] == 3
     assert 40 not in after["spacings"][5]["overlap_books"]
     assert ten["overlap_count"][40] == 1
+
+
+@pytest.fixture(scope="module")
+def day_forty_six():
+    return [read_ticks(REAL / f"btc_usd_d46_{i}.ndjson") for i in range(1, 7)]
+
+
+FORTY_TWO = [*FORTY_ONE, "d46"]
+
+
+def test_day_forty_six_is_tuesday_small_hours_fewer_trades_less_volume_than_forty_five(
+    day_forty_five, day_forty_six
+):
+    """A forty-sixth unbroken run, early on Tuesday morning, just under a day
+    after day forty-five: 7,063 trades in 51.84 BTC, fewer trades and less
+    volume than Monday at the same hour."""
+    ids = [i for s in day_forty_six for i in s["trade_id"].to_list()]
+    ts = [t for s in day_forty_six for t in s["ts_ns"].to_list()]
+    assert len(ids) == 7063
+    assert len(ids) < sum(s.height for s in day_forty_five)
+    assert ids == list(range(ids[0], ids[0] + len(ids)))
+    assert ts == sorted(ts)
+    last_day_forty_five = max(t for s in day_forty_five for t in s["ts_ns"].to_list())
+    assert 23 * 3600 * 1_000_000_000 < ts[0] - last_day_forty_five < 24 * 3600 * 1_000_000_000
+    volume = forty_five = 0.0
+    for s in day_forty_six:
+        for size in s["size"].to_list():
+            volume += size
+    for s in day_forty_five:
+        for size in s["size"].to_list():
+            forty_five += size
+    assert 51.84 < volume < 51.85
+    assert volume < forty_five
+
+
+def test_a_forty_second_book_flips_only_at_ten_seconds():
+    """The forty-second book leans to the ask (-0.102) and flips once, at 10 s.
+    Every start keeps it to 2 s; at 5 s and 10 s only some do."""
+    book = read_book(REAL / "btc_usd_d46_book_full.ndjson")
+    sweep = book_grid_sweep(book, "BTC-USD", GRID)
+    assert sweep["full"]["snapshots"] == 443
+    assert -0.11 < sweep["full"]["avg_queue_imbalance"] < -0.10
+    assert sweep["sign_flips"] == 1
+    assert [r["queue_sign_kept"] for r in sweep["rows"]] == [True, True, True, True, True, False]
+    four = book_grid_phase(book, "BTC-USD", GRID, 4)
+    assert [s["sign_kept_phases"] for s in four["spacings"]] == [4, 4, 4, 4, 3, 2]
+    ten = book_grid_phase(book, "BTC-USD", GRID, 10)
+    assert [s["sign_kept_phases"] for s in ten["spacings"]] == [10, 10, 10, 10, 8, 4]
+    for phase in (four, ten):
+        first = [s["first_phase_kept"] for s in phase["spacings"]]
+        assert first == [True, True, True, True, True, False]
+
+    forty_two = book_grid_across(_full_rate_books(FORTY_TWO), "BTC-USD", GRID)
+    assert forty_two["held_spacings"] == 1
+    assert forty_two["held_without"] == [1, 1, 2, *[1] * 39]
+
+
+def test_the_overlapped_spacing_share_is_four_fifths():
+    """`overlapped_spacing_share` counts where `overlap_share` measures: four of
+    the five spacings with a margin overlap, 0.8 at both start counts, while
+    98.5% and 97.8% of the span lies at or below zero. The grid overlaps at
+    most spacings and deeply at them. The forty-second book changes neither
+    share, but at ten starts it is the faintest side kept at 2 s, so that
+    margin nearly doubles in depth (-0.077 to -0.145) and leaving out d27
+    (book 22) no longer separates 2 s. At four starts it joins all four
+    overlaps and so `overlap_throughout`."""
+    books = _full_rate_books(FORTY_TWO)
+    ten_before = book_grid_phase_across(books[:41], "BTC-USD", GRID, 10)
+    ten = book_grid_phase_across(books, "BTC-USD", GRID, 10)
+    before = book_grid_phase_across(books[:41], "BTC-USD", GRID, 4)
+    after = book_grid_phase_across(books, "BTC-USD", GRID, 4)
+    for across in (ten_before, ten, before, after):
+        assert across["overlapped_spacing_share"] == 4 / 5
+        assert across["overlapped_spacings"] == [1.0, 2.0, 5.0, 10.0]
+        assert across["separated_spacings"] == [0.25]
+        assert across["overlap_share"] > across["overlapped_spacing_share"]
+
+    for new, old in ((ten, ten_before), (after, before)):
+        assert new["overlap_share"] == old["overlap_share"]
+        assert new["margin_span"] == old["margin_span"]
+        for i, (a, b) in enumerate(zip(new["spacings"], old["spacings"], strict=True)):
+            assert a["held_books"] == b["held_books"] + (1 if i < 4 else 0)
+            assert (41 in a["split_by"]) == (i >= 4)
+            assert 41 not in a["lost_by"]
+    for a, b in zip(after["spacings"], before["spacings"], strict=True):
+        assert a["side_margin"] == b["side_margin"]
+    assert after["overlap_throughout"] == [*before["overlap_throughout"], 41]
+    assert after["overlap_count"][41] == 4
+
+    for i, (a, b) in enumerate(zip(ten["spacings"], ten_before["spacings"], strict=True)):
+        if i != 3:
+            assert a["side_margin"] == b["side_margin"]
+    assert -0.08 < ten_before["spacings"][3]["side_margin"] < -0.07
+    assert -0.15 < ten["spacings"][3]["side_margin"] < -0.14
+    assert ten["spacings"][3]["faintest_held_book"] == 41
+    assert ten_before["separated_without"][22] == 2
+    assert ten["separated_without"][22] == 1
+    assert ten["overlap_count"][41] == 2
