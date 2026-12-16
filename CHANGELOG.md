@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.89.0] - 2026-12-16
+
+### Added
+- **`mean_overlap_depth`** on `book-grid-phase-across` (Rust and Python): the
+  mean of minus the `side_margin` of the `overlapped_spacings`, null when none
+  overlaps. The typical overlap's depth, next to `overlapped_spacing_share`
+  (how many overlap) and `margin_span` (the deepest).
+- **A forty-seventh recorded day**, `data/real/btc_usd_d47_{1..6}`: Wednesday
+  00:33:50 to 00:43:50 UTC, with 14,130 trades and 103.75 BTC.
+- **A forty-third full-rate book**, `data/real/btc_usd_d47_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 464 snapshots, 35 unchanged updates
+  skipped. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- On forty-two books the mean overlap depth is 0.237 at four starts and 0.220
+  at ten.
+- Day forty-seven (queue +0.061, flips from 2 s) moves nothing at four starts.
+  At ten starts it is the first book any start loses at 0.5 s, so no spacing
+  is held everywhere any more: 0.5 s becomes a shallow overlap (-0.044), five
+  of six margins overlap and the mean depth falls to 0.184.
+
 ## [0.88.0] - 2026-12-15
 
 ### Added
