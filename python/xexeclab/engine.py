@@ -804,6 +804,7 @@ def book_grid_phase_across(
         "margin_span": _margin_span(spacings),
         "overlap_share": _overlap_share(spacings),
         "overlapped_spacing_share": _overlapped_spacing_share(spacings),
+        "mean_overlap_depth": _mean_overlap_depth(spacings),
     }
 
 
@@ -887,6 +888,20 @@ def _overlapped_spacing_share(spacings: list[dict]) -> float | None:
     if not margins:
         return None
     return sum(1 for m in margins if m <= 0) / len(margins)
+
+
+def _mean_overlap_depth(spacings: list[dict]) -> float | None:
+    """Mean of minus ``side_margin`` over the overlapped spacings (``side_margin``
+    <= 0); None when none overlaps. A plain loop, not ``sum()``, to match Rust."""
+    depths = [
+        s["side_margin"] for s in spacings if s["side_margin"] is not None and s["side_margin"] <= 0
+    ]
+    if not depths:
+        return None
+    total = 0.0
+    for m in depths:
+        total += m
+    return -total / len(depths)
 
 
 def sweep_cost(df: pl.DataFrame, product: str, side: str, order_size: float) -> dict:

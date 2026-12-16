@@ -1131,3 +1131,27 @@ def test_overlapped_spacing_share_counts_the_overlapped_spacings():
         if across["overlap_share"] is not None and not zero:
             assert (share == 0.0) == (across["overlap_share"] == 0.0)
             assert (share == 1.0) == (across["overlap_share"] == 1.0)
+
+
+def test_mean_overlap_depth_averages_how_far_the_overlaps_go():
+    # Nothing overlaps where nothing has a margin.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert across["mean_overlap_depth"] is None
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    depths = [
+        -s["side_margin"]
+        for s in across["spacings"]
+        if s["side_margin"] is not None and s["side_margin"] <= 0
+    ]
+    assert len(depths) == len(across["overlapped_spacings"])
+    mean = across["mean_overlap_depth"]
+    if mean is None:
+        assert not depths
+    else:
+        # An overlap is a margin at or below zero, so its depth is never negative,
+        # and the mean sits between the shallowest and the deepest overlap.
+        assert mean >= 0.0
+        assert min(depths) - 1e-12 <= mean <= max(depths) + 1e-12
+        if len(depths) == 1:
+            assert mean == depths[0]

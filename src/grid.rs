@@ -530,6 +530,9 @@ pub struct PhaseAcrossSpacing {
 /// `overlapped_spacings` over the number of spacings with a `side_margin`
 /// (null when none has one), so a grid can overlap at most spacings by a
 /// little or at few by a lot, and the two shares tell those apart.
+/// `mean_overlap_depth` says how far: the mean of minus the `side_margin` of
+/// the `overlapped_spacings` (null when none overlaps), so the typical
+/// overlap's depth rather than only the deepest one that `margin_span` ends at.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -553,6 +556,7 @@ pub struct GridPhaseAcross {
     pub margin_span: Option<f64>,
     pub overlap_share: Option<f64>,
     pub overlapped_spacing_share: Option<f64>,
+    pub mean_overlap_depth: Option<f64>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -853,6 +857,13 @@ pub fn book_grid_phase_across(
     let margined = spacings.iter().filter(|s| s.side_margin.is_some()).count();
     let overlapped_spacing_share =
         (margined > 0).then(|| overlapping.len() as f64 / margined as f64);
+    let mean_overlap_depth = (!overlapping.is_empty()).then(|| {
+        let mut total = 0.0;
+        for s in &overlapping {
+            total += s.side_margin.unwrap_or(0.0);
+        }
+        -total / overlapping.len() as f64
+    });
     let overlapped_spacings = overlapping.iter().map(|s| s.every_s).collect();
     let marginless_spacings = spacings
         .iter()
@@ -881,5 +892,6 @@ pub fn book_grid_phase_across(
         margin_span,
         overlap_share,
         overlapped_spacing_share,
+        mean_overlap_depth,
     })
 }

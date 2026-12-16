@@ -1220,3 +1220,40 @@ fn overlapped_spacing_share_counts_the_overlapped_spacings() {
         }
     }
 }
+
+#[test]
+fn mean_overlap_depth_averages_how_far_the_overlaps_go() {
+    // Nothing overlaps where nothing has a margin.
+    let books = [steady_book(), steady_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 2.0], 2).unwrap();
+    assert_eq!(across.mean_overlap_depth, None);
+    let books = [
+        book(),
+        steady_book(),
+        kept_at_start_book(),
+        kept_at_start_book(),
+    ];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 1.0, 2.0], 2).unwrap();
+    let depths: Vec<f64> = across
+        .spacings
+        .iter()
+        .filter_map(|s| s.side_margin)
+        .filter(|&m| m <= 0.0)
+        .map(|m| -m)
+        .collect();
+    assert_eq!(depths.len(), across.overlapped_spacings.len());
+    match across.mean_overlap_depth {
+        None => assert!(depths.is_empty()),
+        Some(mean) => {
+            // An overlap is a margin at or below zero, so its depth is never negative,
+            // and the mean sits between the shallowest and the deepest overlap.
+            let lo = depths.iter().copied().fold(f64::INFINITY, f64::min);
+            let hi = depths.iter().copied().fold(0.0, f64::max);
+            assert!(mean >= 0.0);
+            assert!(mean >= lo - 1e-12 && mean <= hi + 1e-12);
+            if depths.len() == 1 {
+                assert_eq!(mean, depths[0]);
+            }
+        }
+    }
+}
