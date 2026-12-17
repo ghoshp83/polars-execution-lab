@@ -1257,3 +1257,50 @@ fn mean_overlap_depth_averages_how_far_the_overlaps_go() {
         }
     }
 }
+
+#[test]
+fn shallowest_overlap_spacing_is_the_overlap_nearest_to_separating() {
+    // Nothing overlaps where nothing has a margin.
+    let books = [steady_book(), steady_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 2.0], 2).unwrap();
+    assert_eq!(across.shallowest_overlap_spacing, None);
+    let books = [
+        book(),
+        steady_book(),
+        kept_at_start_book(),
+        kept_at_start_book(),
+    ];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 1.0, 2.0], 2).unwrap();
+    let margin = |every_s: f64| {
+        across
+            .spacings
+            .iter()
+            .find(|s| s.every_s == every_s)
+            .and_then(|s| s.side_margin)
+            .unwrap()
+    };
+    match across.shallowest_overlap_spacing {
+        None => assert!(across.overlapped_spacings.is_empty()),
+        Some(every_s) => {
+            // It is one of the overlaps, none of them is shallower, and the first
+            // of any tie is named.
+            assert!(across.overlapped_spacings.contains(&every_s));
+            let top = margin(every_s);
+            assert!(top <= 0.0);
+            for &o in &across.overlapped_spacings {
+                assert!(margin(o) <= top);
+            }
+            let first = across
+                .overlapped_spacings
+                .iter()
+                .copied()
+                .find(|&o| margin(o) == top);
+            assert_eq!(first, Some(every_s));
+            // The shallowest depth is the least, so the mean is never below it.
+            assert!(across.mean_overlap_depth.unwrap() >= -top - 1e-12);
+            if across.overlapped_spacings.len() == 1 {
+                assert_eq!(across.narrowest_margin_spacing, Some(every_s));
+            }
+        }
+    }
+}

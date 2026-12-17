@@ -1155,3 +1155,27 @@ def test_mean_overlap_depth_averages_how_far_the_overlaps_go():
         assert min(depths) - 1e-12 <= mean <= max(depths) + 1e-12
         if len(depths) == 1:
             assert mean == depths[0]
+
+
+def test_shallowest_overlap_spacing_is_the_overlap_nearest_to_separating():
+    # Nothing overlaps where nothing has a margin.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert across["shallowest_overlap_spacing"] is None
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    margin = {s["every_s"]: s["side_margin"] for s in across["spacings"]}
+    every_s = across["shallowest_overlap_spacing"]
+    if every_s is None:
+        assert not across["overlapped_spacings"]
+    else:
+        # It is one of the overlaps, none of them is shallower, and the first
+        # of any tie is named.
+        assert every_s in across["overlapped_spacings"]
+        top = margin[every_s]
+        assert top <= 0.0
+        assert all(margin[o] <= top for o in across["overlapped_spacings"])
+        assert next(o for o in across["overlapped_spacings"] if margin[o] == top) == every_s
+        # The shallowest depth is the least, so the mean is never below it.
+        assert across["mean_overlap_depth"] >= -top - 1e-12
+        if len(across["overlapped_spacings"]) == 1:
+            assert across["narrowest_margin_spacing"] == every_s

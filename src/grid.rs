@@ -533,6 +533,10 @@ pub struct PhaseAcrossSpacing {
 /// `mean_overlap_depth` says how far: the mean of minus the `side_margin` of
 /// the `overlapped_spacings` (null when none overlaps), so the typical
 /// overlap's depth rather than only the deepest one that `margin_span` ends at.
+/// `shallowest_overlap_spacing` is the other end of the overlaps: the
+/// `every_s` of the first overlapped spacing with the largest `side_margin`
+/// (null when none overlaps), the overlap nearest to separating, where the
+/// deepest is `narrowest_margin_spacing`.
 #[derive(Debug, Serialize)]
 pub struct GridPhaseAcross {
     pub books: Vec<GridPhase>,
@@ -557,6 +561,7 @@ pub struct GridPhaseAcross {
     pub overlap_share: Option<f64>,
     pub overlapped_spacing_share: Option<f64>,
     pub mean_overlap_depth: Option<f64>,
+    pub shallowest_overlap_spacing: Option<f64>,
 }
 
 /// The fewest of `misses` (largest first) totalling at least half their sum;
@@ -864,6 +869,15 @@ pub fn book_grid_phase_across(
         }
         -total / overlapping.len() as f64
     });
+    let mut shallowest: Option<(f64, f64)> = None;
+    for s in &overlapping {
+        if let Some(m) = s.side_margin {
+            if shallowest.is_none_or(|(best, _)| m > best) {
+                shallowest = Some((m, s.every_s));
+            }
+        }
+    }
+    let shallowest_overlap_spacing = shallowest.map(|(_, every_s)| every_s);
     let overlapped_spacings = overlapping.iter().map(|s| s.every_s).collect();
     let marginless_spacings = spacings
         .iter()
@@ -893,5 +907,6 @@ pub fn book_grid_phase_across(
         overlap_share,
         overlapped_spacing_share,
         mean_overlap_depth,
+        shallowest_overlap_spacing,
     })
 }
