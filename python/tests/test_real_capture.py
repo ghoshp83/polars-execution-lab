@@ -3799,3 +3799,100 @@ def test_the_mean_overlap_depth_falls_as_half_a_second_overlaps():
             assert a["side_margin"] == b["side_margin"]
     assert ten["margin_span"] == ten_before["margin_span"]
     assert ten["overlap_share"] == ten_before["overlap_share"]
+
+
+@pytest.fixture(scope="module")
+def day_forty_eight():
+    return [read_ticks(REAL / f"btc_usd_d48_{i}.ndjson") for i in range(1, 7)]
+
+
+FORTY_FOUR = [*FORTY_THREE, "d48"]
+
+
+def test_day_forty_eight_is_thursday_early_morning_quieter_than_forty_seven(
+    day_forty_seven, day_forty_eight
+):
+    """A forty-eighth unbroken run, Thursday early morning, under thirty hours
+    after day forty-seven: 8,460 trades in 38.49 BTC, fewer trades than
+    Wednesday's small hours and under two fifths of the volume."""
+    ids = [i for s in day_forty_eight for i in s["trade_id"].to_list()]
+    ts = [t for s in day_forty_eight for t in s["ts_ns"].to_list()]
+    assert len(ids) == 8460
+    assert len(ids) < sum(s.height for s in day_forty_seven)
+    assert ids == list(range(ids[0], ids[0] + len(ids)))
+    assert ts == sorted(ts)
+    last_day_forty_seven = max(t for s in day_forty_seven for t in s["ts_ns"].to_list())
+    assert 29 * 3600 * 1_000_000_000 < ts[0] - last_day_forty_seven < 30 * 3600 * 1_000_000_000
+    volume = forty_seven = 0.0
+    for s in day_forty_eight:
+        for size in s["size"].to_list():
+            volume += size
+    for s in day_forty_seven:
+        for size in s["size"].to_list():
+            forty_seven += size
+    assert 38.48 < volume < 38.49
+    assert volume < 0.4 * forty_seven
+
+
+def test_a_forty_fourth_book_flips_only_at_five_seconds():
+    """The forty-fourth book leans to the bid (+0.133) and flips only at 5 s,
+    where two of four starts and three of ten lose it; one of ten
+    also loses 10 s."""
+    book = read_book(REAL / "btc_usd_d48_book_full.ndjson")
+    sweep = book_grid_sweep(book, "BTC-USD", GRID)
+    assert sweep["full"]["snapshots"] == 403
+    assert 0.13 < sweep["full"]["avg_queue_imbalance"] < 0.14
+    assert sweep["sign_flips"] == 1
+    assert [r["queue_sign_kept"] for r in sweep["rows"]] == [True, True, True, True, False, True]
+    four = book_grid_phase(book, "BTC-USD", GRID, 4)
+    assert [s["sign_kept_phases"] for s in four["spacings"]] == [4, 4, 4, 4, 2, 4]
+    ten = book_grid_phase(book, "BTC-USD", GRID, 10)
+    assert [s["sign_kept_phases"] for s in ten["spacings"]] == [10, 10, 10, 10, 7, 9]
+    for phase in (four, ten):
+        first = [s["first_phase_kept"] for s in phase["spacings"]]
+        assert first == [True, True, True, True, False, True]
+
+    forty_four = book_grid_across(_full_rate_books(FORTY_FOUR), "BTC-USD", GRID)
+    assert forty_four["held_spacings"] == 1
+    assert forty_four["held_without"] == [1, 1, 2, *[1] * 41]
+
+
+def test_the_shallowest_overlap_is_a_tie_at_four_starts_and_half_a_second_at_ten():
+    """`shallowest_overlap_spacing` names the overlap nearest to separating. At
+    four starts that is a tie: 1 s and 2 s share the same margin (-0.072, the
+    same clearest lost and faintest kept sides), and the first, 1 s, is named.
+    At ten starts it is the 0.5 s overlap the forty-third book opened (-0.044),
+    under a seventh as deep as 10 s, the deepest. The forty-fourth book moves no
+    margin and so neither name; at four starts it joins every overlap."""
+    books = _full_rate_books(FORTY_FOUR)
+    ten_before = book_grid_phase_across(books[:43], "BTC-USD", GRID, 10)
+    ten = book_grid_phase_across(books, "BTC-USD", GRID, 10)
+    before = book_grid_phase_across(books[:43], "BTC-USD", GRID, 4)
+    after = book_grid_phase_across(books, "BTC-USD", GRID, 4)
+    for new, old in ((ten, ten_before), (after, before)):
+        for a, b in zip(new["spacings"], old["spacings"], strict=True):
+            assert a["side_margin"] == b["side_margin"]
+        assert new["shallowest_overlap_spacing"] == old["shallowest_overlap_spacing"]
+        assert new["shallowest_overlap_spacing"] in new["overlapped_spacings"]
+        assert new["narrowest_margin_spacing"] == 10.0
+
+    # Four starts: a tie between 1 s and 2 s, the first named.
+    assert after["shallowest_overlap_spacing"] == 1.0
+    one = after["spacings"][2]["side_margin"]
+    assert after["spacings"][3]["side_margin"] == one
+    assert -0.073 < one < -0.072
+    assert len(before["overlap_throughout"]) == 8
+    assert len(after["overlap_throughout"]) == 9
+    assert 43 in after["overlap_throughout"]
+    assert after["overlap_count"][43] == 4
+
+    # Ten starts: the shallow 0.5 s overlap, far from the deepest.
+    assert ten["shallowest_overlap_spacing"] == 0.5
+    half = ten["spacings"][1]["side_margin"]
+    deepest = ten["spacings"][5]["side_margin"]
+    assert -0.045 < half < -0.044
+    assert 7 * half > deepest
+    assert ten["held_spacings"] == 0
+    assert ten["overlap_count"][43] == 2
+    assert len(ten_before["most_overlapped"]) == 19
+    assert len(ten["most_overlapped"]) == 20
