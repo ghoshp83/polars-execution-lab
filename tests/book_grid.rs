@@ -1304,3 +1304,43 @@ fn shallowest_overlap_spacing_is_the_overlap_nearest_to_separating() {
         }
     }
 }
+
+#[test]
+fn shallowest_overlap_margin_is_how_far_the_nearest_overlap_is_from_separating() {
+    // No overlap, no margin to report.
+    let books = [steady_book(), steady_book()];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 2.0], 2).unwrap();
+    assert_eq!(across.shallowest_overlap_margin, None);
+    let books = [
+        book(),
+        steady_book(),
+        kept_at_start_book(),
+        kept_at_start_book(),
+    ];
+    let across = book_grid_phase_across(&books, "BTC-USD", &[0.5, 1.0, 2.0], 2).unwrap();
+    // It is null exactly when the spacing is, and otherwise the named spacing's
+    // own margin: never above zero, never below another overlap's.
+    assert_eq!(
+        across.shallowest_overlap_margin.is_none(),
+        across.shallowest_overlap_spacing.is_none()
+    );
+    if let Some(every_s) = across.shallowest_overlap_spacing {
+        let named = across
+            .spacings
+            .iter()
+            .find(|s| s.every_s == every_s)
+            .and_then(|s| s.side_margin);
+        assert_eq!(across.shallowest_overlap_margin, named);
+        let top = named.unwrap();
+        assert!(top <= 0.0);
+        for s in &across.spacings {
+            if let Some(m) = s.side_margin {
+                if m <= 0.0 {
+                    assert!(m <= top);
+                }
+            }
+        }
+        // The narrowest margin is the deepest overlap, so it is never above this.
+        assert!(across.margin_span.is_some());
+    }
+}

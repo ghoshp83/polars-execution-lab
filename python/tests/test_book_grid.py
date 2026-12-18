@@ -1179,3 +1179,21 @@ def test_shallowest_overlap_spacing_is_the_overlap_nearest_to_separating():
         assert across["mean_overlap_depth"] >= -top - 1e-12
         if len(across["overlapped_spacings"]) == 1:
             assert across["narrowest_margin_spacing"] == every_s
+
+
+def test_shallowest_overlap_margin_is_how_far_the_nearest_overlap_is_from_separating():
+    # No overlap, no margin to report.
+    across = book_grid_phase_across([_steady_book(), _steady_book()], "BTC-USD", [0.5, 2.0], 2)
+    assert across["shallowest_overlap_margin"] is None
+    books = [_book(), _steady_book(), _kept_at_start_book(), _kept_at_start_book()]
+    across = book_grid_phase_across(books, "BTC-USD", [0.5, 1.0, 2.0], 2)
+    # It is null exactly when the spacing is, and otherwise the named spacing's
+    # own margin: never above zero, never below another overlap's.
+    every_s = across["shallowest_overlap_spacing"]
+    assert (across["shallowest_overlap_margin"] is None) == (every_s is None)
+    if every_s is not None:
+        margin = {s["every_s"]: s["side_margin"] for s in across["spacings"]}
+        top = across["shallowest_overlap_margin"]
+        assert top == margin[every_s]
+        assert top <= 0.0
+        assert all(m <= top for m in margin.values() if m is not None and m <= 0.0)

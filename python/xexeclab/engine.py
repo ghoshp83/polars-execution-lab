@@ -806,6 +806,7 @@ def book_grid_phase_across(
         "overlapped_spacing_share": _overlapped_spacing_share(spacings),
         "mean_overlap_depth": _mean_overlap_depth(spacings),
         "shallowest_overlap_spacing": _shallowest_overlap_spacing(spacings),
+        "shallowest_overlap_margin": _shallowest_overlap_margin(spacings),
     }
 
 
@@ -914,6 +915,17 @@ def _shallowest_overlap_spacing(spacings: list[dict]) -> float | None:
         if m is not None and m <= 0 and (best is None or m > best["side_margin"]):
             best = s
     return None if best is None else best["every_s"]
+
+
+def _shallowest_overlap_margin(spacings: list[dict]) -> float | None:
+    """``side_margin`` of the overlapped spacing nearest to separating -- the
+    largest ``side_margin`` that is <= 0; None when none overlaps."""
+    best = None
+    for s in spacings:
+        m = s["side_margin"]
+        if m is not None and m <= 0 and (best is None or m > best):
+            best = m
+    return best
 
 
 def sweep_cost(df: pl.DataFrame, product: str, side: str, order_size: float) -> dict:
