@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.91.0] - 2026-12-18
+
+### Added
+- **`shallowest_overlap_margin`** on `book-grid-phase-across` (Rust and
+  Python): the `side_margin` of the overlap nearest to separating (the one
+  `shallowest_overlap_spacing` names), null when none overlaps. Says how far
+  that overlap is from separating, not only where it is.
+- **A forty-ninth recorded day**, `data/real/btc_usd_d49_{1..6}`: Friday
+  15:56:20 to 16:06:20 UTC, with 23,775 trades and 290.62 BTC.
+- **A forty-fifth full-rate book**, `data/real/btc_usd_d49_book_full.ndjson`:
+  fifty levels a side for thirty seconds, 487 snapshots, 14 unchanged updates
+  skipped. Equivalence tests 42 to 48 now cover it too.
+
+### Notes
+- The shallowest overlap is -0.072 at four starts and -0.044 at ten, over five
+  times further below zero than the only separated spacing (0.25 s, +0.0075)
+  is above it.
+- Day forty-nine (queue +0.336, flips only at 5 s) moves no margin. It joins
+  the 5 s and 10 s overlaps at both start counts (`most_overlapped` 20 -> 21
+  at ten starts).
+
 ## [0.90.0] - 2026-12-17
 
 ### Added
