@@ -1,6 +1,6 @@
 # Recorded sessions
 
-Forty-eight runs of BTC-USD trades from Coinbase's public `matches` feed, each cut
+Forty-nine runs of BTC-USD trades from Coinbase's public `matches` feed, each cut
 into six consecutive 100-second sessions, taken with `xexeclab ingest`: a
 weekday morning, a weekday afternoon thirty-one hours later, a Saturday
 morning, the Sunday morning after it, the Monday, Tuesday, Wednesday and
@@ -717,6 +717,21 @@ the trades and volume of Tuesday at nearly the same hour, under a day earlier.
 Trade ids 1190565422 to 1190573881: 8,460 trades, 38.49 BTC. Fewer trades than
 Wednesday's small hours and under two fifths of the volume, thirty hours later.
 
+**Day forty-nine** — 2026-12-18 (a Friday, afternoon), 15:56:20 to 16:06:20 UTC:
+
+| File | Trades | Volume (BTC) |
+|---|---|---|
+| `btc_usd_d49_1.ndjson` | 4036 | 54.109745 |
+| `btc_usd_d49_2.ndjson` | 4618 | 82.326562 |
+| `btc_usd_d49_3.ndjson` | 4770 | 41.491418 |
+| `btc_usd_d49_4.ndjson` | 4276 | 53.31077 |
+| `btc_usd_d49_5.ndjson` | 2955 | 24.784333 |
+| `btc_usd_d49_6.ndjson` | 3120 | 34.592561 |
+
+Trade ids 1193245804 to 1193269578: 23,775 trades, 290.62 BTC. Nearly three
+times Thursday's early-morning trades and over seven times the volume, thirty-three
+hours later; the busiest day since day thirty-seven.
+
 **Quotes** — `btc_usd_d2_1_quotes.ndjson` is the top of the book from
 Coinbase's `ticker` channel, taken by `xexeclab ingest-quotes` alongside the
 day-two trades and cut to the first day-two session: 776 quotes. The ticker
@@ -1161,6 +1176,13 @@ day-forty-eight capture: 403 snapshots, 40,300 rows, 102 unchanged updates
 skipped. It leans to the bid (+0.133) and flips only at 5 s, where two of four
 starts and three of ten lose it. It moves no margin. At four starts it is
 inside all four overlaps; the shallowest of them is a tie between 1 s and 2 s.
+
+`btc_usd_d49_book_full.ndjson` is the same thirty seconds at the start of the
+day-forty-nine capture: 487 snapshots, 48,700 rows, 14 unchanged updates
+skipped. It leans to the bid (+0.336) and flips only at 5 s, where two of four
+starts and three of ten lose it; two of four and two of ten also lose 10 s. It
+moves no margin, so the shallowest overlap stays -0.072 at four starts and
+-0.044 at ten; it joins the 5 s and 10 s overlaps at both start counts.
 Each paragraph above counts only the books up to its own day.
 
 Each session file is 100 seconds, cut on a 10-second boundary, so every session
@@ -1186,16 +1208,16 @@ Two things were done to the day-one capture, and one to each of the others:
 ## What these are, and are not
 
 They are real trades, which the hand-written `data/sample_*.ndjson` captures are
-not. They are also four hundred and eighty minutes of one product: nineteen weekday mornings, six
+not. They are also four hundred and ninety minutes of one product: nineteen weekday mornings, six
 weekday afternoons, seven weekday evenings, four weekdays, a Saturday and a Sunday just after midnight, a Saturday morning and a Sunday morning. A "session" here is
 a 100-second slice, not a trading day, and the six in each run are neighbours
-in time, so they are far from independent. Forty-eight days is enough to show that a
+in time, so they are far from independent. Forty-nine days is enough to show that a
 result on one does not have to hold on another. It is not enough to say which
-one is typical, and the forty-eight traded volumes run over a hundred times apart. The ten-level book is one 100-second
+one is typical, and the forty-nine traded volumes run over a hundred times apart. The ten-level book is one 100-second
 stretch, so it says how shallow the touch was that morning, not how deep the
 market is. The deep book is fifty levels sampled every five seconds over ten
 minutes of a Sunday: deep enough that the sizes here fill, too sparse to see
 what happens between two snapshots. The full-rate book shows what happens
-between them, but only for thirty seconds on each of forty-four days. Use them to see how the
+between them, but only for thirty seconds on each of forty-five days. Use them to see how the
 commands behave on real prices and sizes; do not read a result on them as a
 property of the strategy.
